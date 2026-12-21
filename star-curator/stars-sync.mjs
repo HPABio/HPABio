@@ -1,16 +1,20 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Star curator sync: pull your GitHub stars with health metrics, then apply
 // the curation plan you exported from the Star curator page.
 //
-//   node stars-sync.mjs pull  [--out stars.json] [--months 12] [--no-contributors]
-//   node stars-sync.mjs apply star-curator-plan.json [--yes] [--delay 1100]
+//   bun stars-sync.mjs pull  [--out stars.json] [--months 12] [--no-contributors]
+//   bun stars-sync.mjs apply star-curator-plan.json [--yes] [--delay 1100]
 //
-// Needs Node 18+ and no packages. Token: GITHUB_TOKEN or GH_TOKEN, else `gh auth token`.
+// Runs on Bun 1.1+ with no packages. Token: GITHUB_TOKEN or GH_TOKEN, else `gh auth token`.
 // `apply` is a dry run unless you pass --yes. It changes only what differs from
 // GitHub right now, so the stars you keep keep their original starred date.
 
-import { readFile, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+if (typeof Bun === 'undefined') {
+  console.error('Star curator sync runs on Bun. Install it from https://bun.sh, then: bun stars-sync.mjs pull');
+  process.exit(1);
+}
+const readFile = (path) => Bun.file(path).text();
+const writeFile = (path, text) => Bun.write(path, text);
 
 const API = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, '');
 const GQL = process.env.GITHUB_GRAPHQL_URL || API + '/graphql';
@@ -32,9 +36,10 @@ function token() {
   const t = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (t) return t.trim();
   try {
-    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const r = Bun.spawnSync(['gh', 'auth', 'token'], { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
+    return r.success ? r.stdout.toString().trim() : '';
   } catch {
-    return '';
+    return ''; // gh is not installed
   }
 }
 let TOKEN = '';
@@ -335,8 +340,8 @@ async function mutate(query, input) {
 
 async function apply() {
   const file = argv[1];
-  if (!file || file.startsWith('--')) throw new Error('Usage: node stars-sync.mjs apply <plan.json> [--yes]');
-  const plan = JSON.parse(await readFile(file, 'utf8'));
+  if (!file || file.startsWith('--')) throw new Error('Usage: bun stars-sync.mjs apply <plan.json> [--yes]');
+  const plan = JSON.parse(await readFile(file));
   if (plan.kind !== 'star-curator-plan') throw new Error(`${file} is not a Star curator plan`);
   const go = has('yes');
   const delay = Math.max(250, Number(flag('delay', 1100)) || 1100);
@@ -440,17 +445,17 @@ async function apply() {
   await writeFile(logFile, JSON.stringify({ plan: file, backup, results }, null, 1));
   log('');
   log(`Done: ${results.length - bad.length} applied, ${bad.length} failed. Log: ${logFile}`);
-  log('Next: run `node stars-sync.mjs pull` and import the new stars.json, so the page starts from the updated state.');
+  log('Next: run `bun stars-sync.mjs pull` and import the new stars.json, so the page starts from the updated state.');
   if (bad.length) process.exitCode = 1;
 }
 
 // ---------- main ----------
 const HELP = `Star curator sync
 
-  node stars-sync.mjs pull  [--out stars.json] [--months 12] [--no-contributors] [--batch 15]
+  bun stars-sync.mjs pull  [--out stars.json] [--months 12] [--no-contributors] [--batch 15]
       Reads every repo you starred, its metrics, monthly commit counts and your Star Lists.
 
-  node stars-sync.mjs apply <star-curator-plan.json> [--yes] [--delay 1100]
+  bun stars-sync.mjs apply <star-curator-plan.json> [--yes] [--delay 1100]
       Shows what the plan changes on GitHub. Add --yes to apply it.
 
 Token: set GITHUB_TOKEN (or GH_TOKEN), or sign in with the GitHub CLI (gh auth login).`;

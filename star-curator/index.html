@@ -376,11 +376,11 @@ pre.cmd{margin:6px 0 0;background:var(--panel);border:1px solid var(--line);bord
     <h2 id="impT">Load your stars</h2>
     <p>Pages like this one can't call GitHub, so a small script on your computer reads your stars with your own token and hands this page a file.</p>
     <ol class="steps">
-      <li><div>Save the sync script as <code>stars-sync.mjs</code>. It needs Node 18 or newer and nothing else.
+      <li><div>Save the sync script as <code>stars-sync.mjs</code>. It runs on <a href="https://bun.sh" target="_blank" rel="noopener">Bun</a> 1.1 or newer and needs no packages.
         <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="copyScript">Copy script</button><span class="note" id="scriptNote"></span></div>
         <details id="scriptView" hidden><summary class="note">Show the script</summary><pre class="cmd" id="scriptPre"></pre></details></div></li>
       <li><div>Pull your stars. Sign in once with <code>gh auth login</code>, or set a token in <code>GITHUB_TOKEN</code>.
-        <pre class="cmd">node stars-sync.mjs pull</pre>
+        <pre class="cmd">bun stars-sync.mjs pull</pre>
         <span class="note">About 3 to 6 minutes for 1,000 stars: metrics, 12 months of commit counts, contributors and your lists.</span></div></li>
       <li><div>Drop the <code>stars.json</code> it writes here.
         <div class="dropzone" id="dropZone" style="margin-top:8px">Drop a file here, or <label for="file">choose a file</label><input type="file" id="file" accept=".json,application/json" hidden></div></div></li>
@@ -406,8 +406,8 @@ pre.cmd{margin:6px 0 0;background:var(--panel);border:1px solid var(--line);bord
     <div class="sum" id="syncSum"></div>
     <div class="row"><button class="btn pri dl" type="button" id="planDownload">Download plan</button><button class="btn" type="button" id="planCopy">Copy plan</button></div>
     <ol class="steps">
-      <li><div>Save it as <code>star-curator-plan.json</code> next to the script, then preview every change:<pre class="cmd">node stars-sync.mjs apply star-curator-plan.json</pre></div></li>
-      <li><div>Apply it. GitHub wants about a second between changes, so 300 changes take about 5 minutes.<pre class="cmd">node stars-sync.mjs apply star-curator-plan.json --yes</pre></div></li>
+      <li><div>Save it as <code>star-curator-plan.json</code> next to the script, then preview every change:<pre class="cmd">bun stars-sync.mjs apply star-curator-plan.json</pre></div></li>
+      <li><div>Apply it. GitHub wants about a second between changes, so 300 changes take about 5 minutes.<pre class="cmd">bun stars-sync.mjs apply star-curator-plan.json --yes</pre></div></li>
       <li><div>Pull again and load the new <code>stars.json</code> here. The plan then shows nothing left to send.</div></li>
     </ol>
     <p class="note">Unstarring is final for the date: starring a repo again records today. The script saves your lists to a backup file before it changes anything.</p>
