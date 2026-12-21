@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star curator</title>
+<meta name="claude:search" content="A workspace for triaging a large collection of starred GitHub repositories: browse them as tiles, a sortable table or a poster-style gallery, sort by stars, last commit, monthly commit activity, contributors or language, and mark each one keep, review or drop. Create and delete star lists, add notes and colourful emoji tags, then export a change plan that a companion script applies to GitHub. Looks like a sky-blue dashboard header over a filterable card browser with a detail drawer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#506176,#97aac1);
+--line:light-dark(#dde5ee,#1d3352);--panel:light-dark(#f3f7fb,#0e1e33);--card:light-dark(#ffffff,#10233d);--hover:light-dark(#eaf3fb,#16304f);
+--band:light-dark(#4fb3e8,#0f3354);--bandInk:light-dark(#0b1d33,#eaf4fc);--bandMut:light-dark(#123a5c,#a9c6e0);
+--acc:#ff7a1a;--sky:#4fb3e8;--accSoft:light-dark(#fff1e6,#3a2412);
+--h-active:#2fa36b;--h-slowing:#9ccf5a;--h-stale:#e3b21c;--h-dormant:#ff7a1a;--h-archived:#8593a6;
+--v-keep:#2fa36b;--v-review:#e3b21c;--v-drop:#e5484d;
+--r:10px;--shadow:0 1px 2px rgb(16 34 58/.06),0 4px 14px rgb(16 34 58/.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+code,kbd{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.9}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--hover)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#10223a;font-size:12px;font-weight:600}
+input[type=search],input[type=text],select,textarea{border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:40px;padding:8px 12px;font-size:16px}
+textarea{width:100%;resize:vertical;min-height:110px;line-height:1.5}
+select{padding-right:28px}
+
+/* Band */
+.band{background:var(--band);color:var(--bandInk);padding:20px max(4vw,16px) 22px}
+.bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.brand{font:600 19px/1 Outfit,Inter,sans-serif;display:flex;align-items:center;gap:9px;margin-right:auto}
+.brand svg{width:24px;height:24px}
+.status{font-size:13px;color:var(--bandMut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status button{font-size:13px;background:none;border:0;text-decoration:underline;padding:0;color:inherit}
+.band .btn{background:light-dark(#ffffff,#163f66);border-color:transparent;color:var(--ink)}
+.band .btn:hover{background:light-dark(#eef7fd,#1b4a77)}
+.band .btn.pri{background:var(--ink);color:var(--bg)}
+.finding{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+.finding h1{font-size:clamp(28px,3.6vw,46px);letter-spacing:-.01em;max-width:18ch}
+.finding p{margin:10px 0 0;color:var(--bandMut);font-size:16px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fig b{display:block;font:600 clamp(22px,2.4vw,30px)/1.1 Outfit,Inter,sans-serif}
+.fig span{font-size:13px;color:var(--bandMut)}
+.fig.hot b{color:light-dark(#10223a,#ffb37a)}
+.hbar{display:flex;height:46px;border-radius:10px;overflow:hidden;margin-top:20px;gap:2px;background:light-dark(#ffffff55,#ffffff14)}
+.hbar button{border:0;padding:0 10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:#0b1d33;background:var(--h);min-width:0;overflow:hidden;text-align:left;line-height:1.15;transition:filter .15s}
+.hbar button:hover{filter:brightness(1.08)}
+.hbar button[aria-pressed=true]{box-shadow:inset 0 -4px 0 #0b1d33}
+.hbar b{font-size:15px;white-space:nowrap}
+.hbar small{font-size:12px;white-space:nowrap;opacity:.85}
+.hkey{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--bandMut)}
+.hkey i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--h);margin-right:5px}
+.demo{background:var(--accSoft);color:var(--ink);font-size:14px;padding:10px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.demo button{font-weight:600;background:none;border:0;padding:0;text-decoration:underline;color:inherit}
+
+/* App layout */
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);align-items:start}
+#side{position:sticky;top:0;max-height:100vh;overflow:auto;padding:16px 14px 40px max(1.2vw,12px);border-right:1px solid var(--line);background:var(--panel)}
+#side h3{font:600 13px/1 Inter,sans-serif;color:var(--mut);margin:18px 8px 6px;display:flex;align-items:center;justify-content:space-between}
+#side h3:first-child{margin-top:4px}
+#side h3 button{border:0;background:none;color:var(--mut);font-size:13px;padding:4px 6px;border-radius:6px;font-weight:500}
+#side h3 button:hover{background:var(--hover);color:var(--ink)}
+.fl{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:14px}
+.fl:hover{background:var(--hover)}
+.fl[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fl .n{margin-left:auto;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.fl[aria-pressed=true] .n{color:inherit;opacity:.75}
+.fl .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--h,var(--mut))}
+.rowx{display:flex;align-items:center}
+.rowx .fl{flex:1}
+.edit{border:0;background:none;color:var(--mut);width:30px;height:30px;border-radius:7px;font-size:14px;flex:none;opacity:0}
+.rowx:hover .edit,.edit:focus-visible{opacity:1}
+.edit:hover{background:var(--hover);color:var(--ink)}
+@media (hover:none){.edit{opacity:.6}}
+
+main{padding:0 max(2vw,14px) 120px;min-height:80vh}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.toolbar input[type=search]{flex:1 1 260px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:none;min-height:34px;padding:0 12px;border-radius:7px;font-size:14px;font-weight:500;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+#fbtn{display:none}
+.chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:14px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:3px 6px 3px 11px;color:var(--ink);font-size:13px}
+.chip button{border:0;background:none;width:24px;height:24px;border-radius:50%;color:var(--mut)}
+.chip button:hover{background:var(--hover);color:var(--ink)}
+.clear{border:0;background:none;text-decoration:underline;color:var(--mut);font-size:13px}
+
+/* Cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.card:hover{border-color:light-dark(#b8c8d9,#2b4a70);box-shadow:var(--shadow)}
+.card.sel,.gcard.sel{outline:2px solid var(--acc);outline-offset:-1px}
+.card.on,.gcard.on,tr.on{box-shadow:0 0 0 3px light-dark(#4fb3e855,#4fb3e844)}
+.ct{display:flex;align-items:flex-start;gap:8px}
+.nm{font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.ck{flex:none;display:grid;place-items:center;width:28px;height:28px;margin:-4px -4px 0 auto;border-radius:7px}
+.ck input{width:17px;height:17px;accent-color:var(--acc);margin:0}
+.ds{margin:0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0}
+.meta{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut);margin-top:auto}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{width:9px;height:9px;border-radius:50%;background:var(--c,#8593a6)}
+.age{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}
+.age::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--h)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:30px}
+.spark i{flex:1;background:var(--h);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
+.spark i.z{background:var(--line);opacity:1}
+.spark.none{align-items:center;font-size:12px;color:var(--mut)}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--t) 18%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--t) 45%,transparent)}
+.lst{display:inline-flex;align-items:center;border-radius:6px;padding:1px 7px;font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--mut)}
+.vd{flex:none;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;color:#fff;background:var(--vc)}
+.vd.keep{--vc:var(--v-keep)}.vd.review{--vc:var(--v-review);color:#10223a}.vd.drop{--vc:var(--v-drop)}
+.flagb{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--mut)}
+.h-active{--h:var(--h-active)}.h-slowing{--h:var(--h-slowing)}.h-stale{--h:var(--h-stale)}.h-dormant{--h:var(--h-dormant)}.h-archived{--h:var(--h-archived)}
+
+/* Gallery */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:box-shadow .12s}
+.gcard:hover{box-shadow:var(--shadow)}
+.cover{position:relative;height:178px;padding:14px 16px;background:var(--c);color:var(--ci);display:flex;flex-direction:column;overflow:hidden}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgb(255 255 255/.16),rgb(0 0 0/.18));pointer-events:none}
+.cover.arch::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgb(0 0 0/.14) 0 10px,transparent 10px 22px);pointer-events:none}
+.gown{font-size:13px;opacity:.85;position:relative;z-index:1}
+.gname{font:600 clamp(22px,2vw,27px)/1.05 Outfit,Inter,sans-serif;overflow-wrap:anywhere;position:relative;z-index:1;max-width:90%}
+.gbars{position:absolute;left:16px;right:16px;bottom:12px;height:56px;display:flex;align-items:flex-end;gap:3px;z-index:1}
+.gbars i{flex:1;background:currentColor;opacity:.75;border-radius:2px 2px 0 0;min-height:3px}
+.gbars i.z{opacity:.25}
+.gst{position:absolute;right:14px;top:12px;z-index:1;font-size:13px;font-weight:600;background:rgb(0 0 0/.18);padding:2px 8px;border-radius:8px;color:#fff}
+.gck{position:absolute;right:10px;bottom:74px;z-index:2}
+.gbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+
+/* Table */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{border:0;background:none;padding:0;font:inherit;color:inherit}
+th button:hover,th button[aria-sort]{color:var(--ink)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--hover)}
+tr.sel{background:var(--accSoft)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .spark{height:22px;width:96px}
+.tname{font-weight:600}
+.tname small{display:block;font-weight:400;color:var(--mut);max-width:44ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Insights */
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;padding-top:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel h2{font-size:20px;margin-bottom:4px}
+.panel p.sub{margin:0 0 12px;color:var(--mut);font-size:14px}
+.bars{display:grid;gap:4px}
+.br{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;border:0;background:none;padding:4px 6px;border-radius:7px;text-align:left;font-size:14px}
+button.br:hover{background:var(--hover)}
+.br .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .t{height:14px;background:var(--panel);border-radius:4px;overflow:hidden}
+.br .t i{display:block;height:100%;background:var(--h,var(--sky));border-radius:4px}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.cloud{display:flex;gap:6px;flex-wrap:wrap}
+.cloud button{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:3px 10px;font-size:13px}
+.cloud button:hover{background:var(--hover)}
+.cloud b{font-weight:600;color:var(--mut);margin-left:4px}
+.big{font:600 40px/1 Outfit,Inter,sans-serif}
+
+.empty{padding:60px 20px;text-align:center;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
+#more{height:40px}
+
+/* Drawer */
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 40px rgb(0 0 0/.14);z-index:30;transform:translateX(105%);transition:transform .2s ease-out;display:flex;flex-direction:column;visibility:hidden}
+#drawer.open{transform:none;visibility:visible}
+@media (min-width:1280px){body.dopen{padding-right:min(520px,36vw)} #drawer{width:min(520px,36vw)} body.dopen #bulk{left:calc(50% - min(260px,18vw))}}
+.dh{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dh .pos{font-size:13px;color:var(--mut);margin-right:auto;padding-left:6px}
+.ib{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:17px}
+.ib:hover{background:var(--hover)}
+.db{overflow:auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:22px}
+#dA,#dB{display:flex;flex-direction:column;gap:22px}
+.db h2{font-size:26px;overflow-wrap:anywhere}
+.db h2 small{display:block;font:400 14px/1.4 Inter,sans-serif;color:var(--mut);margin-bottom:4px}
+.db .desc{margin:8px 0 0;font-size:15px}
+.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px}
+.links a{font-weight:500}
+.sec h3{font:600 13px/1 Inter,sans-serif;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.vbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vbtns button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.vbtns button kbd{font-size:11px;padding:0 5px}
+.vbtns button[aria-pressed=true]{background:var(--vc);border-color:var(--vc);color:#fff}
+.vbtns button.review[aria-pressed=true]{color:#10223a}
+.vbtns button[aria-pressed=true] kbd{background:rgb(255 255 255/.22);border-color:rgb(255 255 255/.45);color:inherit}
+.vbtns .keep{--vc:var(--v-keep)}.vbtns .review{--vc:var(--v-review)}.vbtns .drop{--vc:var(--v-drop)}
+.picks{display:flex;gap:6px;flex-wrap:wrap}
+.pick{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.pick[aria-pressed=true]{background:color-mix(in srgb,var(--t,var(--sky)) 22%,var(--card));border-color:color-mix(in srgb,var(--t,var(--sky)) 70%,transparent);font-weight:600}
+.pick.add{border-style:dashed;color:var(--mut)}
+.saved{font-weight:400;font-size:12px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
+.mgrid b{display:block;font:600 19px/1.2 Outfit,Inter,sans-serif}
+.mgrid span{font-size:12px;color:var(--mut)}
+.act{display:flex;align-items:flex-end;gap:4px;height:96px;padding-top:16px}
+.act div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.act i{width:100%;background:var(--h);border-radius:3px 3px 0 0;min-height:2px}
+.act i.z{background:var(--line)}
+.act em{font-style:normal;font-size:11px;color:var(--mut)}
+.act b{font-size:11px;font-weight:500;color:var(--mut)}
+.lbar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.lbar i{background:var(--c)}
+.llist{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.meter{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--h)}
+.topics{display:flex;gap:6px;flex-wrap:wrap}
+.topics button{border:0;background:light-dark(#e3f2fc,#173a5c);color:light-dark(#0f4d78,#bfe3fb);border-radius:12px;padding:3px 10px;font-size:13px}
+
+/* Bulk bar & toast */
+#bulk{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 10px 8px 16px;display:none;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgb(0 0 0/.25);max-width:calc(100% - 24px)}
+#bulk.show{display:flex}
+#bulk .btn{background:transparent;color:inherit;border-color:rgb(255 255 255/.25)}
+:root[data-theme=light] #bulk .btn{border-color:rgb(255 255 255/.25)}
+#bulk .btn:hover{background:rgb(255 255 255/.1)}
+#bulk select{background:transparent;color:inherit;border-color:rgb(255 255 255/.25);min-height:40px;font-size:14px}
+#bulk select option{color:#10223a;background:#fff}
+#bulk b{margin-right:6px}
+#toast{position:fixed;inset:auto auto 16px 16px;margin:0;border:0;z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgb(0 0 0/.25);max-width:min(460px,calc(100% - 32px));transform:translateY(160%);transition:transform .2s ease-out}
+#toast.show{transform:none}
+#toast[popover]:not(:popover-open){display:none}
+.err{color:var(--v-drop);font-size:14px;margin:0}
+#toast button{background:none;border:1px solid rgb(255 255 255/.35);color:inherit;border-radius:8px;min-height:34px;padding:0 12px;font-weight:600}
+body.bulk #toast{bottom:84px}
+
+/* Dialogs */
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 40px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(11 23 38/.5)}
+.dlg{padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:26px}
+.dlg p{margin:0}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dlg .end{justify-content:flex-end}
+.dlg label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--sky);color:#0b1d33;display:grid;place-items:center;font-weight:600;font-size:14px}
+pre.cmd{margin:6px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;overflow-x:auto;font-size:13px}
+.dropzone{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--mut)}
+.dropzone.over{border-color:var(--acc);background:var(--accSoft)}
+.dropzone label{color:var(--ink);font-weight:600;text-decoration:underline;cursor:pointer}
+.sum{display:grid;gap:8px}
+.sum .it{display:grid;grid-template-columns:3em minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.sum .it b{font:600 24px/1 Outfit,Inter,sans-serif;text-align:right}
+.sum .it.warn b{color:var(--v-drop)}
+.sum details{font-size:13px;color:var(--mut);margin-top:4px}
+.sum details ul{margin:6px 0 0;padding-left:18px;max-height:180px;overflow:auto}
+.sum .rb{font-size:13px;border:0;background:none;text-decoration:underline;padding:0 4px;color:var(--ink)}
+.note{font-size:13px;color:var(--mut)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);background:var(--t);box-shadow:0 0 0 1px var(--line)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.emojis{display:flex;gap:4px;flex-wrap:wrap}
+.emojis button{width:40px;height:40px;border-radius:9px;border:1px solid transparent;background:var(--panel);font-size:20px}
+.emojis button[aria-pressed=true]{border-color:var(--ink);background:var(--card)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px}
+
+@media (max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ #side{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);z-index:35;transform:translateX(-105%);transition:transform .2s ease-out;max-height:none;box-shadow:10px 0 40px rgb(0 0 0/.2);visibility:hidden}
+ #side.open{transform:none;visibility:visible}
+ #fbtn{display:inline-flex}
+ .finding{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+ .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hbar small,.hbar .hl{display:none}
+ .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .toolbar .seg button{padding:0 9px}
+ table{font-size:13px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}
+ .stack td:empty{display:none}
+ .stack td.num{text-align:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="bhead">
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>Star curator</div>
+    <div class="status" id="status"></div>
+    <button class="btn" id="importBtn" type="button">Load stars</button>
+    <button class="btn pri" id="syncBtn" type="button">Sync plan <span class="badge" id="syncN">0</span></button>
+  </div>
+  <div class="finding">
+    <div>
+      <h1 id="finding">Loading your stars…</h1>
+      <p id="findingSub"></p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="hbar" id="hbar" role="group" aria-label="Filter by health"></div>
+  <div class="hkey">Health is the time since the last commit on the default branch.</div>
+</header>
+<div class="demo" id="demo" hidden><span id="demoText"></span><button type="button" id="demoLoad">Load your stars</button></div>
+
+<div class="app">
+  <aside id="side" aria-label="Filters"></aside>
+  <main>
+    <div class="toolbar">
+      <button class="btn" id="fbtn" type="button">Filters</button>
+      <input type="search" id="q" placeholder="Search names, topics, notes, tags   ( / )" aria-label="Search" autocomplete="off">
+      <select id="sort" aria-label="Sort by"></select>
+      <button class="btn sm" id="dir" type="button" aria-label="Sort direction">Newest first</button>
+      <div class="seg" id="views" role="group" aria-label="View">
+        <button type="button" data-view="tiles">Tiles</button>
+        <button type="button" data-view="list">List</button>
+        <button type="button" data-view="gallery">Gallery</button>
+        <button type="button" data-view="insights">Insights</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="results"></div>
+    <div id="more"></div>
+  </main>
+</div>
+
+<aside id="drawer" aria-label="Repository details">
+  <div class="dh">
+    <span class="pos" id="dPos"></span>
+    <button class="ib" id="dPrev" type="button" aria-label="Previous repository">↑</button>
+    <button class="ib" id="dNext" type="button" aria-label="Next repository">↓</button>
+    <button class="ib" id="dClose" type="button" aria-label="Close details">✕</button>
+  </div>
+  <div class="db">
+    <div id="dA"></div>
+    <div class="sec">
+      <h3><label for="note">Notes</label><span class="saved" id="noteState"></span></h3>
+      <textarea id="note" placeholder="Why you starred it, what replaced it, where you use it…"></textarea>
+    </div>
+    <div id="dB"></div>
+  </div>
+</aside>
+
+<div id="bulk" role="region" aria-label="Selected repositories">
+  <b id="bulkN"></b>
+  <button class="btn sm" type="button" data-bulk="keep">Keep</button>
+  <button class="btn sm" type="button" data-bulk="review">Review</button>
+  <button class="btn sm" type="button" data-bulk="drop">Drop</button>
+  <button class="btn sm" type="button" data-bulk="clearv">No verdict</button>
+  <select id="bulkList" aria-label="Lists for selected"></select>
+  <select id="bulkTag" aria-label="Tags for selected"></select>
+  <button class="btn sm" type="button" data-bulk="none">Deselect</button>
+</div>
+<div id="toast" popover="manual" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<dialog id="dlgImport" aria-labelledby="impT">
+  <form method="dialog" class="dlg" id="impForm">
+    <h2 id="impT">Load your stars</h2>
+    <p>Pages like this one can't call GitHub, so a small script on your computer reads your stars with your own token and hands this page a file.</p>
+    <ol class="steps">
+      <li><div>Save the sync script as <code>stars-sync.mjs</code>. It needs Node 18 or newer and nothing else.
+        <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="copyScript">Copy script</button><span class="note" id="scriptNote"></span></div>
+        <details id="scriptView" hidden><summary class="note">Show the script</summary><pre class="cmd" id="scriptPre"></pre></details></div></li>
+      <li><div>Pull your stars. Sign in once with <code>gh auth login</code>, or set a token in <code>GITHUB_TOKEN</code>.
+        <pre class="cmd">node stars-sync.mjs pull</pre>
+        <span class="note">About 3 to 6 minutes for 1,000 stars: metrics, 12 months of commit counts, contributors and your lists.</span></div></li>
+      <li><div>Drop the <code>stars.json</code> it writes here.
+        <div class="dropzone" id="dropZone" style="margin-top:8px">Drop a file here, or <label for="file">choose a file</label><input type="file" id="file" accept=".json,application/json" hidden></div></div></li>
+    </ol>
+    <details>
+      <summary class="note">Paste JSON instead</summary>
+      <textarea id="paste" placeholder="Paste stars.json, a Star curator backup, or the output of: gh api user/starred --paginate" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="pasteLoad">Load pasted JSON</button></div>
+    </details>
+    <p class="note">Also accepts a Star curator backup, or raw <code>gh api user/starred --paginate</code> output (no commit history or contributors).</p>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:2px 0">
+    <h3 style="font-size:18px">Back up your notes, tags and lists</h3>
+    <div class="row"><button class="btn sm dl" type="button" id="bkDownload">Download backup</button><button class="btn sm" type="button" id="bkCopy">Copy backup</button><button class="btn sm ghost" type="button" id="forget">Forget loaded stars</button></div>
+    <p class="note" id="impMsg" role="status"></p>
+    <div class="row end"><button class="btn" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSync" aria-labelledby="syncT">
+  <form method="dialog" class="dlg">
+    <h2 id="syncT">Changes to send to GitHub</h2>
+    <p class="note">The script applies only these differences. Repos you keep keep their original starred date, which a delete-everything-and-restar would wipe. Notes, tags and Keep or Review verdicts stay here, since GitHub has nowhere to store them.</p>
+    <div class="sum" id="syncSum"></div>
+    <div class="row"><button class="btn pri dl" type="button" id="planDownload">Download plan</button><button class="btn" type="button" id="planCopy">Copy plan</button></div>
+    <ol class="steps">
+      <li><div>Save it as <code>star-curator-plan.json</code> next to the script, then preview every change:<pre class="cmd">node stars-sync.mjs apply star-curator-plan.json</pre></div></li>
+      <li><div>Apply it. GitHub wants about a second between changes, so 300 changes take about 5 minutes.<pre class="cmd">node stars-sync.mjs apply star-curator-plan.json --yes</pre></div></li>
+      <li><div>Pull again and load the new <code>stars.json</code> here. The plan then shows nothing left to send.</div></li>
+    </ol>
+    <p class="note">Unstarring is final for the date: starring a repo again records today. The script saves your lists to a backup file before it changes anything.</p>
+    <div class="row end"><button class="btn" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgList" aria-labelledby="listT">
+  <form method="dialog" class="dlg" id="listForm">
+    <h2 id="listT">New list</h2>
+    <p class="note">Lists sync to your GitHub Star Lists. Start the name with an emoji to give it an icon there too.</p>
+    <label class="f">Name<input type="text" id="listName" maxlength="64" required placeholder="🧪 Try later"></label>
+    <label class="f">Description<input type="text" id="listDesc" maxlength="160" placeholder="Optional"></label>
+    <label class="row" style="font-size:14px"><input type="checkbox" id="listPriv" style="width:18px;height:18px"> Private list</label>
+    <p class="err" id="listErr" role="alert" hidden></p>
+    <div class="row end"><button class="btn pri" value="ok" id="listOk" style="order:3">Create list</button><button class="btn" value="cancel" formnovalidate style="order:2">Cancel</button><button class="btn ghost" type="button" id="listDel" style="order:1;margin-right:auto;color:var(--v-drop)">Delete list</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgTag" aria-labelledby="tagT">
+  <form method="dialog" class="dlg" id="tagForm">
+    <h2 id="tagT">New tag</h2>
+    <p class="note">Tags live here only, for your own sorting. Pick a colour and an emoji.</p>
+    <label class="f">Name<input type="text" id="tagName" maxlength="40" required placeholder="maybe-bloat"></label>
+    <div class="f" style="font-size:14px;font-weight:500">Colour<div class="swatches" id="tagColors" style="margin-top:6px"></div></div>
+    <div class="f" style="font-size:14px;font-weight:500">Emoji<div class="emojis" id="tagEmojis" style="margin-top:6px"></div>
+      <input type="text" id="tagEmoji" maxlength="8" placeholder="Or type any emoji" style="margin-top:8px;max-width:220px"></div>
+    <p class="err" id="tagErr" role="alert" hidden></p>
+    <div class="row end"><button class="btn pri" value="ok" id="tagOk" style="order:3">Create tag</button><button class="btn" value="cancel" formnovalidate style="order:2">Cancel</button><button class="btn ghost" type="button" id="tagDel" style="order:1;margin-right:auto;color:var(--v-drop)">Delete tag</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgKeys" aria-labelledby="keysT">
+  <form method="dialog" class="dlg">
+    <h2 id="keysT">Keyboard shortcuts</h2>
+    <div class="keys">
+      <kbd>/</kbd><span>Search</span>
+      <kbd>1</kbd><span>Keep, then move to the next repo</span>
+      <kbd>2</kbd><span>Review, then next</span>
+      <kbd>3</kbd><span>Drop (unstar on sync), then next</span>
+      <kbd>0</kbd><span>Clear the verdict</span>
+      <kbd>j</kbd> <span>Next repo (or ↓ in the drawer)</span>
+      <kbd>k</kbd><span>Previous repo</span>
+      <kbd>x</kbd><span>Select or deselect the open repo</span>
+      <kbd>n</kbd><span>Write a note</span>
+      <kbd>v</kbd><span>Next view</span>
+      <kbd>Ctrl Z</kbd><span>Undo</span>
+      <kbd>Esc</kbd><span>Close, or clear the selection</span>
+    </div>
+    <div class="row end"><button class="btn" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+// ---------- small helpers ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const okUrl = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : '');
+const okColor = (c, d = '#8593a6') => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : d);
+const DAY = 864e5;
+const nf = new Intl.NumberFormat();
+const fmt = (n) => (n == null ? '–' : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n));
+const ago = (t) => {
+  if (!t) return 'never';
+  const d = (Date.now() - t) / DAY;
+  if (d < 1) return 'today';
+  if (d < 2) return 'yesterday';
+  if (d < 31) return Math.floor(d) + ' days ago';
+  if (d < 365) return Math.floor(d / 30.44) + ' mo ago';
+  const y = d / 365.25;
+  return (y < 10 ? y.toFixed(1).replace(/\.0$/, '') : Math.round(y)) + ' yr ago';
+};
+const dstr = (t) => (t ? new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '–');
+const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+const norm = (s) => String(s || '').trim().toLowerCase();
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const use = (n) => (window.claude?.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null));
+const luminance = (hex) => {
+  let h = okColor(hex).slice(1);
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const HEALTH = [
+  { k: 'active', l: 'Active', hint: 'commit in the last 3 months' },
+  { k: 'slowing', l: 'Slowing', hint: '3 to 12 months' },
+  { k: 'stale', l: 'Stale', hint: '1 to 2 years' },
+  { k: 'dormant', l: 'Dormant', hint: 'over 2 years' },
+  { k: 'archived', l: 'Archived', hint: 'read-only on GitHub' },
+];
+const VERDICTS = [
+  { k: 'keep', l: 'Keep', key: '1' },
+  { k: 'review', l: 'Review', key: '2' },
+  { k: 'drop', l: 'Drop', key: '3' },
+];
+const SORTS = {
+  starred: { l: 'Date starred', f: (r) => r.st, d: ['Newest first', 'Oldest first'] },
+  last: { l: 'Last commit', f: (r) => r.lt || null, d: ['Most recent', 'Longest ago'] },
+  activity: { l: 'Commits, last 12 months', f: (r) => r.c12, d: ['Most', 'Fewest'] },
+  vital: { l: 'Vitality', f: (r) => r.vital, d: ['Liveliest', 'Most bloat first'] },
+  stars: { l: 'Stars', f: (r) => r.stars, d: ['Most', 'Fewest'] },
+  forks: { l: 'Forks', f: (r) => r.forks, d: ['Most', 'Fewest'] },
+  contributors: { l: 'Contributors', f: (r) => r.contributors, d: ['Most', 'Fewest'] },
+  issues: { l: 'Open issues', f: (r) => r.issues, d: ['Most', 'Fewest'] },
+  release: { l: 'Latest release', f: (r) => (r.release ? Date.parse(r.release.date) || null : null), d: ['Most recent', 'Oldest'] },
+  created: { l: 'Repo created', f: (r) => Date.parse(r.created) || null, d: ['Newest', 'Oldest'] },
+  size: { l: 'Size', f: (r) => r.size, d: ['Largest', 'Smallest'] },
+  name: { l: 'Name', f: (r) => r.full.toLowerCase(), d: ['Z to A', 'A to Z'] },
+};
+const TAG_COLORS = ['#ff7a1a', '#4fb3e8', '#2fa36b', '#e5484d', '#e3b21c', '#e0569b', '#7c5cff', '#14a3a3', '#64748b', '#a0673a'];
+const EMOJIS = ['⭐', '🔥', '✅', '🧪', '📚', '🛠️', '🧰', '📊', '🤖', '🧬', '🎨', '🚀', '🐛', '💡', '🔒', '🌱', '🗑️', '⏳', '❤️', '👀', '🧹', '📦', '⚡', '🏗️', '🧠', '🔬', '🎯', '💤'];
+const CHUNK = 72;
+
+// ---------- state ----------
+let SNAP = null; // loaded snapshot, repos prepared
+let LK = null; // effective lists
+let ORDER = []; // filtered + sorted repos
+let S = null; // active curation store {repos, lists, tags}
+const STORES = { demo: { repos: {}, lists: {}, tags: {} }, local: { repos: {}, lists: {}, tags: {} }, db: { repos: {}, lists: {}, tags: {} } };
+const P = { mode: 'demo', base: null, dbState: 'off', dbError: '', loaded: {}, downloads: undefined };
+const UI = { view: 'tiles', sort: 'starred', dir: 'desc', q: '', f: {}, open: null, shown: CHUNK, sel: new Set(), lastSel: null, langsAll: false };
+const UNDO = [];
+let batch = null;
+let script = '';
+
+// ---------- storage: snapshot in IndexedDB, edits in db or this browser ----------
+const idb = (() => {
+  let p;
+  const open = () => (p ||= new Promise((ok, no) => {
+    const r = indexedDB.open('star-curator', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  }));
+  const tx = async (mode, fn) => {
+    const d = await open();
+    return new Promise((ok, no) => {
+      const t = d.transaction('kv', mode);
+      const req = fn(t.objectStore('kv'));
+      t.oncomplete = () => ok(req?.result);
+      t.onerror = () => no(t.error);
+    });
+  };
+  return {
+    get: (k) => tx('readonly', (s) => s.get(k)).catch(() => null),
+    set: (k, v) => tx('readwrite', (s) => s.put(v, k)).catch(() => null),
+    del: (k) => tx('readwrite', (s) => s.delete(k)).catch(() => null),
+  };
+})();
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+let localTimer = 0;
+const saveLocalSoon = () => {
+  clearTimeout(localTimer);
+  localTimer = setTimeout(() => {
+    if (!ls.set('starCurator.edits', STORES.local)) toast('This browser refused to save. Download a backup to keep your edits.');
+  }, 300);
+};
+
+const docId = (id) => String(id).replace(/[^A-Za-z0-9_\-.~:@]/g, (c) => '+' + c.codePointAt(0).toString(16));
+const W = new Map(); // pending db writes, one queue per document
+function dbWrite(kind, id, val) {
+  const path = kind + '/' + id;
+  const w = W.get(path) || { kind, id, busy: false };
+  w.val = val;
+  w.dirty = true;
+  W.set(path, w);
+  showStatus();
+  if (!w.busy) flushDoc(path);
+}
+async function flushDoc(path) {
+  const w = W.get(path);
+  w.busy = true;
+  let tries = 0;
+  while (w.dirty) {
+    w.dirty = false;
+    const v = w.val;
+    try {
+      const ref = P.base.collection(w.kind).doc(docId(w.id));
+      if (v == null) await ref.delete();
+      else await ref.set({ ...v, k: w.id });
+      tries = 0;
+    } catch (e) {
+      if ((e?.code === 'unavailable' || !e?.code) && tries < 3) {
+        tries++;
+        w.dirty = true;
+        await sleep(600 + Math.random() * 900);
+        continue;
+      }
+      P.dbError = e?.code === 'quota_exceeded' ? 'storage is full' : e?.code === 'invalid_argument' ? 'you can only view this page' : 'saving failed';
+      toast(`Couldn't save: ${P.dbError}. Download a backup to keep your edits.`);
+    }
+  }
+  w.busy = false;
+  if (!w.dirty) W.delete(path);
+  showStatus();
+}
+
+async function connectDb() {
+  const [db, user] = await Promise.all([use('db'), use('user')]);
+  if (!db || !user) { P.dbState = 'none'; showStatus(); return; }
+  let id = null;
+  try { id = await user.id(); } catch {}
+  if (!id) { P.dbState = 'none'; showStatus(); return; }
+  try {
+    P.base = db.doc('data/users/' + id + '/curation');
+  } catch { P.dbState = 'none'; showStatus(); return; }
+  P.dbState = 'loading';
+  showStatus();
+  const timer = setTimeout(() => { if (P.dbState === 'loading') { P.dbState = 'slow'; showStatus(); } }, 10000);
+  for (const kind of ['repos', 'lists', 'tags']) {
+    P.base.collection(kind).onSnapshot((snap) => {
+      const m = {};
+      for (const d of snap.docs) {
+        const x = d.data();
+        if (!x) continue;
+        const { k, ...rest } = x;
+        m[k || d.id] = rest;
+      }
+      for (const w of W.values()) if (w.kind === kind) { if (w.val == null) delete m[w.id]; else m[w.id] = w.val; }
+      STORES.db[kind] = m;
+      if (!snap.metadata.fromCache) P.loaded[kind] = true;
+      if (P.loaded.repos && P.loaded.lists && P.loaded.tags && P.dbState !== 'ready') {
+        clearTimeout(timer);
+        P.dbState = 'ready';
+        setMode();
+      }
+      if (P.mode === 'db') { S = STORES.db; refreshSoon(); }
+      showStatus();
+    }, (e) => {
+      clearTimeout(timer);
+      P.dbState = 'error';
+      P.dbError = e?.code || 'unavailable';
+      setMode();
+      refreshSoon();
+    });
+  }
+}
+
+function setMode() {
+  const before = P.mode;
+  P.mode = !SNAP || SNAP.sample ? 'demo' : P.dbState === 'ready' ? 'db' : 'local';
+  S = STORES[P.mode];
+  if (before !== P.mode) refreshSoon();
+  showStatus();
+}
+
+const countEdits = (st) => Object.keys(st.repos).length + Object.keys(st.lists).length + Object.keys(st.tags).length;
+function showStatus() {
+  const el = $('#status');
+  const pending = [...W.values()].some((w) => w.busy || w.dirty);
+  let t = '';
+  if (P.mode === 'demo') t = 'Sample data. Edits here are not kept.';
+  else if (P.mode === 'db') t = P.dbError ? `Couldn't save: ${P.dbError}` : pending ? 'Saving…' : 'Edits saved to your account';
+  else if (P.dbState === 'loading' || P.dbState === 'slow') t = P.dbState === 'slow' ? 'Your saved edits are taking a while to load…' : 'Loading your saved edits…';
+  else t = 'Edits saved in this browser only';
+  el.textContent = t;
+  const localN = countEdits(STORES.local);
+  if (P.mode === 'db' && localN) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `Move ${localN} edits saved in this browser to your account`;
+    b.onclick = moveLocalToDb;
+    el.append(b);
+  }
+  $('#demo').hidden = P.mode !== 'demo';
+  if (P.mode === 'demo') $('#demoText').textContent = `You're looking at ${SNAP ? nf.format(SNAP.repos.length) : ''} made-up repos, so you can try everything first. Nothing you change here is saved.`;
+}
+function moveLocalToDb() {
+  op('Moved edits from this browser', () => {
+    for (const kind of ['repos', 'lists', 'tags']) for (const [k, v] of Object.entries(STORES.local[kind])) if (!S[kind][k]) put(kind, k, v);
+  });
+  STORES.local = { repos: {}, lists: {}, tags: {} };
+  ls.set('starCurator.edits', null);
+  showStatus();
+}
+
+// ---------- curation writes, with undo ----------
+function put(kind, id, val) {
+  const map = S[kind];
+  if (batch) batch.push({ kind, id, prev: map[id] ?? null });
+  if (val == null) delete map[id];
+  else map[id] = val;
+  if (P.mode === 'local') saveLocalSoon();
+  else if (P.mode === 'db') dbWrite(kind, id, val);
+}
+function op(label, fn, quiet) {
+  batch = [];
+  fn();
+  const b = batch;
+  batch = null;
+  if (b.length) {
+    UNDO.push({ label, b, mode: P.mode });
+    if (UNDO.length > 60) UNDO.shift();
+    if (!quiet) toast(label, true);
+  }
+  refresh();
+}
+function undo() {
+  const u = UNDO.pop();
+  if (!u || u.mode !== P.mode) return toast('Nothing to undo');
+  for (const { kind, id, prev } of u.b.slice().reverse()) {
+    if (prev == null) delete S[kind][id];
+    else S[kind][id] = prev;
+    if (P.mode === 'local') saveLocalSoon();
+    else if (P.mode === 'db') dbWrite(kind, id, prev);
+  }
+  toast('Undone: ' + u.label);
+  refresh();
+}
+const ann = (r) => S.repos[r.key] || {};
+function setAnn(r, patch) {
+  const n = { ...ann(r), ...patch, full: r.full };
+  if (!n.v) delete n.v;
+  if (!n.note) delete n.note;
+  if (!n.tags?.length) delete n.tags;
+  if (n.lists === undefined) delete n.lists;
+  const empty = !n.v && !n.note && !n.tags && !n.lists;
+  put('repos', r.key, empty ? null : n);
+}
+
+// ---------- lists, tags, verdicts ----------
+function computeLists() {
+  const all = [], byKey = {}, ghToKey = {}, used = new Set();
+  const snapLists = SNAP.lists || [];
+  for (const [key, l] of Object.entries(S.lists)) {
+    if (l.gh) continue;
+    const free = (s) => !used.has(s.id) && !S.lists[s.id]?.deleted;
+    const m = (l.ghId && snapLists.find((s) => s.id === l.ghId && !used.has(s.id))) || snapLists.find((s) => free(s) && norm(s.name) === norm(l.name));
+    if (m) { used.add(m.id); ghToKey[m.id] = key; }
+    if (!m && l.deleted) continue;
+    all.push({ key, id: m ? m.id : null, name: l.name, description: l.description || '', isPrivate: !!l.isPrivate, snap: m || null, deleted: !!l.deleted });
+  }
+  for (const s of snapLists) {
+    if (used.has(s.id)) continue;
+    const o = S.lists[s.id] || {};
+    all.push({ key: s.id, id: s.id, name: o.name ?? s.name, description: o.description ?? (s.description || ''), isPrivate: o.isPrivate ?? !!s.isPrivate, snap: s, deleted: !!o.deleted });
+  }
+  all.sort((a, b) => a.name.replace(/^\P{L}+/u, '').localeCompare(b.name.replace(/^\P{L}+/u, '')));
+  for (const l of all) byKey[l.key] = l;
+  LK = { all, byKey, ghToKey, alive: new Set(all.filter((l) => !l.deleted).map((l) => l.key)), deletedIds: new Set(all.filter((l) => l.deleted && l.id).map((l) => l.id)) };
+}
+const snapKeys = (r) => r.lists.map((id) => LK.ghToKey[id] || id);
+const listsOf = (r) => (ann(r).lists ?? snapKeys(r)).filter((k) => LK.alive.has(k));
+const tagsOf = (r) => (ann(r).tags || []).filter((t) => S.tags[t]);
+const verdictOf = (r) => ann(r).v || null;
+const isSuggested = (r) => !verdictOf(r) && (r.health === 'dormant' || r.health === 'archived');
+
+function setLists(r, keys) {
+  const next = [...new Set(keys)].filter((k) => LK.alive.has(k));
+  const base = snapKeys(r).filter((k) => LK.alive.has(k));
+  setAnn(r, { lists: sameSet(new Set(next), new Set(base)) ? undefined : next });
+}
+function toggleList(r, key, on) {
+  const cur = new Set(listsOf(r));
+  on ? cur.add(key) : cur.delete(key);
+  setLists(r, [...cur]);
+}
+function toggleTag(r, t, on) {
+  const cur = new Set(tagsOf(r));
+  on ? cur.add(t) : cur.delete(t);
+  setAnn(r, { tags: [...cur] });
+}
+
+// ---------- plan ----------
+function buildPlan() {
+  const create = [], update = [], del = [];
+  for (const l of LK.all) {
+    if (l.deleted) { if (l.id) del.push({ id: l.id, name: l.snap?.name || l.name }); continue; }
+    if (!l.id) create.push({ key: l.key, name: l.name, description: l.description, isPrivate: l.isPrivate });
+    else if (l.snap && (l.name !== l.snap.name || l.description !== (l.snap.description || '') || l.isPrivate !== !!l.snap.isPrivate))
+      update.push({ id: l.id, name: l.name, description: l.description, isPrivate: l.isPrivate, was: l.snap.name });
+  }
+  const unstar = [], membership = [];
+  for (const r of SNAP.repos) {
+    if (verdictOf(r) === 'drop') { unstar.push({ id: r.id, full: r.full }); continue; }
+    const want = listsOf(r).map((k) => LK.byKey[k].id || k);
+    const was = r.lists.filter((id) => !LK.deletedIds.has(id));
+    if (!sameSet(new Set(want), new Set(was))) membership.push({ id: r.id, full: r.full, lists: want, was: r.lists });
+  }
+  return { kind: 'star-curator-plan', version: 1, createdAt: new Date().toISOString(), basedOn: SNAP.generatedAt, lists: { create, update, delete: del }, membership, unstar };
+}
+const planSize = (p) => p.lists.create.length + p.lists.update.length + p.lists.delete.length + p.membership.length + p.unstar.length;
+
+// ---------- snapshot loading ----------
+function prep(r) {
+  const last = Date.parse(r.lastCommit || r.pushed || '') || 0;
+  const age = last ? (Date.now() - last) / DAY : 1e5;
+  const health = r.archived ? 'archived' : age <= 92 ? 'active' : age <= 365 ? 'slowing' : age <= 730 ? 'stale' : 'dormant';
+  const commits = Array.isArray(r.commits) ? r.commits.map((n) => Math.max(0, Number(n) || 0)) : null;
+  const c12 = commits ? commits.reduce((a, b) => a + b, 0) : null;
+  const recency = Math.max(0, 1 - Math.log10(1 + age / 30) / Math.log10(1 + 1095 / 30));
+  const activity = c12 == null ? recency : Math.min(1, Math.log10(c12 + 1) / Math.log10(301));
+  const full = String(r.full || '');
+  const i = full.indexOf('/');
+  return {
+    ...r, key: String(r.id), full, owner: full.slice(0, i), name: full.slice(i + 1),
+    desc: r.desc || '', topics: Array.isArray(r.topics) ? r.topics : [], langs: Array.isArray(r.langs) ? r.langs : [],
+    lists: Array.isArray(r.lists) ? r.lists.map(String) : [], commits, c12, health,
+    vital: r.archived ? 0 : Math.round(100 * (0.6 * recency + 0.4 * activity)),
+    st: Date.parse(r.starredAt || '') || 0, lt: last,
+  };
+}
+function loadSnapshot(data, sample) {
+  const repos = (data.repos || []).filter((r) => r && r.id && r.full).map(prep);
+  SNAP = { generatedAt: data.generatedAt || null, months: data.months || [], lists: (data.lists || []).map((l) => ({ ...l, id: String(l.id) })), repos, sample: !!sample };
+}
+function fromRawStarred(arr) {
+  // `gh api user/starred` output: plain repos, or {starred_at, repo} with the star+json media type
+  const repos = arr.map((x) => {
+    const r = x.repo || x;
+    return {
+      id: r.node_id || String(r.id), full: r.full_name, desc: r.description || '', url: r.html_url, home: r.homepage || '',
+      lang: r.language || '', langColor: '', langs: [], topics: r.topics || [], stars: r.stargazers_count, forks: r.forks_count,
+      watchers: r.subscribers_count ?? null, issues: r.open_issues_count, prs: null, license: r.license?.spdx_id || '',
+      archived: !!r.archived, fork: !!r.fork, template: !!r.is_template, private: !!r.private, ownerType: r.owner?.type || '',
+      created: r.created_at, pushed: r.pushed_at, lastCommit: null, starredAt: x.starred_at || null, release: null,
+      size: r.size, commits: null, contributors: null, lists: [],
+    };
+  });
+  return { kind: 'star-curator-snapshot', version: 1, generatedAt: new Date().toISOString(), months: [], lists: [], repos };
+}
+async function importText(text) {
+  const msg = $('#impMsg');
+  let data;
+  try {
+    const t = text.trim().replace(/\]\s*\[/g, ',');
+    data = JSON.parse(t);
+  } catch {
+    msg.textContent = "That isn't valid JSON. Check the file and try again.";
+    return;
+  }
+  if (Array.isArray(data) && data.length && (data[0].full_name || data[0].repo?.full_name)) data = fromRawStarred(data);
+  if (data?.kind === 'star-curator-snapshot' && Array.isArray(data.repos)) {
+    const kept = (await idb.set('snapshot', data)) != null ? (ls.set('starCurator.snapshot', null), true) : ls.set('starCurator.snapshot', data);
+    loadSnapshot(data, false);
+    setMode();
+    UI.sel.clear();
+    UI.open = null;
+    closeDrawer();
+    resetShown();
+    refresh();
+    $('#dlgImport').close();
+    toast(`Loaded ${nf.format(SNAP.repos.length)} ${SNAP.repos.length === 1 ? 'star' : 'stars'} and ${SNAP.lists.length} ${SNAP.lists.length === 1 ? 'list' : 'lists'}${kept ? '' : ". This browser won't keep them, so load the file again next visit"}`);
+    return;
+  }
+  if (data?.kind === 'star-curator-curation') {
+    if (P.mode === 'demo') { msg.textContent = 'Load your stars first, then restore the backup.'; return; }
+    op('Restored backup', () => {
+      for (const kind of ['repos', 'lists', 'tags']) for (const [k, v] of Object.entries(data[kind] || {})) if (v && typeof v === 'object') put(kind, k, v);
+    });
+    msg.textContent = 'Backup restored.';
+    return;
+  }
+  msg.textContent = "This doesn't look like stars.json or a Star curator backup.";
+}
+
+// ---------- filtering ----------
+function hay(r) {
+  const a = ann(r);
+  return [r.full, r.desc, r.topics.join(' '), r.lang, a.note || '', tagsOf(r).map((t) => S.tags[t].name).join(' '), listsOf(r).map((k) => LK.byKey[k].name).join(' ')].join(' ').toLowerCase();
+}
+function computeOrder() {
+  const f = UI.f;
+  const toks = UI.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = SNAP.repos.filter((r) => {
+    if (f.health && r.health !== f.health) return false;
+    if (f.verdict) {
+      const v = verdictOf(r);
+      if (f.verdict === 'untriaged' ? v : f.verdict === 'suggested' ? !isSuggested(r) : v !== f.verdict) return false;
+    }
+    if (f.list) { const l = listsOf(r); if (f.list === '__none' ? l.length : !l.includes(f.list)) return false; }
+    if (f.tag) { const t = tagsOf(r); if (f.tag === '__none' ? t.length : !t.includes(f.tag)) return false; }
+    if (f.lang && (r.lang || 'Unknown') !== f.lang) return false;
+    if (f.flag === 'fork' && !r.fork) return false;
+    if (f.flag === 'noted' && !ann(r).note) return false;
+    if (f.flag === 'org' && r.ownerType !== 'Organization') return false;
+    if (toks.length) { const h = hay(r); if (!toks.every((t) => h.includes(t))) return false; }
+    return true;
+  });
+  const fn = (SORTS[UI.sort] || SORTS.starred).f;
+  const dir = UI.dir === 'asc' ? 1 : -1;
+  out.sort((a, b) => {
+    const x = fn(a), y = fn(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * dir;
+  });
+  ORDER = out;
+}
+
+// ---------- rendering ----------
+let rafId = 0;
+const refreshSoon = () => { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(refresh); };
+function refresh() {
+  if (!SNAP || !S) return;
+  computeLists();
+  computeOrder();
+  renderBand();
+  renderSide();
+  renderChips();
+  renderResults();
+  renderBulk();
+  if (UI.open) renderDrawer();
+  const plan = buildPlan();
+  const n = planSize(plan);
+  $('#syncN').textContent = nf.format(n);
+  $('#syncN').hidden = !n;
+  if ($('#dlgSync').open) renderSync(plan);
+  saveUi();
+}
+
+function renderBand() {
+  const all = SNAP.repos;
+  const total = all.length;
+  const hc = Object.fromEntries(HEALTH.map((h) => [h.k, 0]));
+  let triaged = 0, drop = 0;
+  const ages = [];
+  for (const r of all) {
+    hc[r.health]++;
+    const v = verdictOf(r);
+    if (v) triaged++;
+    if (v === 'drop') drop++;
+    if (r.lt) ages.push(Date.now() - r.lt);
+  }
+  ages.sort((a, b) => a - b);
+  const quiet = hc.dormant + hc.archived;
+  const median = ages.length ? Date.now() - ages[Math.floor(ages.length / 2)] : 0;
+  if (!total) {
+    $('#finding').textContent = 'No stars loaded yet';
+    $('#findingSub').textContent = 'Load stars.json to begin.';
+  } else {
+    $('#finding').textContent = `${nf.format(quiet)} of your ${nf.format(total)} ${total === 1 ? 'star' : 'stars'} ${quiet === 1 ? 'has' : 'have'} gone quiet`;
+    $('#findingSub').textContent = `Archived, or no commit in over two years. Another ${nf.format(hc.stale)} last changed 1 to 2 years ago.`;
+  }
+  const figs = [
+    ['Stars', nf.format(total)],
+    ['Triaged', total ? Math.round((triaged / total) * 100) + '%' : '0%'],
+    ['Marked to drop', nf.format(drop), 'hot'],
+    ['Median time since last commit', median ? ago(median).replace(/ ago$/, '') : '–'],
+  ];
+  $('#figs').innerHTML = figs.map(([l, v, c]) => `<div class="fig ${c || ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#hbar').innerHTML = HEALTH.filter((h) => hc[h.k]).map((h) => {
+    const pct = (hc[h.k] / total) * 100;
+    return `<button type="button" class="h-${h.k}" style="flex:${Math.max(pct, 1.5)} 1 0" data-f="health" data-v="${h.k}" aria-pressed="${UI.f.health === h.k}" title="${esc(h.l)}: ${hc[h.k]} (${esc(h.hint)})"><b>${pct >= 7 ? `<span class="hl">${esc(h.l)} </span>` : ''}${nf.format(hc[h.k])}</b><small>${pct >= 11 ? esc(h.hint) : ''}</small></button>`;
+  }).join('');
+}
+
+function fl(group, value, label, n, extra = '') {
+  const on = value === '' ? !UI.f[group] : UI.f[group] === value;
+  return `<button type="button" class="fl" data-f="${group}" data-v="${esc(value)}" aria-pressed="${on}">${extra}<span class="lbl">${label}</span><span class="n">${n == null ? '' : nf.format(n)}</span></button>`;
+}
+function renderSide() {
+  const c = { untriaged: 0, suggested: 0, keep: 0, review: 0, drop: 0, h: {}, l: {}, lnone: 0, t: {}, tnone: 0, lang: {}, fork: 0, noted: 0, org: 0 };
+  for (const r of SNAP.repos) {
+    const v = verdictOf(r);
+    if (!v) c.untriaged++; else c[v]++;
+    if (isSuggested(r)) c.suggested++;
+    c.h[r.health] = (c.h[r.health] || 0) + 1;
+    const l = listsOf(r);
+    if (!l.length) c.lnone++;
+    for (const k of l) c.l[k] = (c.l[k] || 0) + 1;
+    const t = tagsOf(r);
+    if (!t.length) c.tnone++;
+    for (const k of t) c.t[k] = (c.t[k] || 0) + 1;
+    const lg = r.lang || 'Unknown';
+    c.lang[lg] = (c.lang[lg] || 0) + 1;
+    if (r.fork) c.fork++;
+    if (ann(r).note) c.noted++;
+    if (r.ownerType === 'Organization') c.org++;
+  }
+  const langs = Object.entries(c.lang).sort((a, b) => b[1] - a[1]);
+  const shownLangs = UI.langsAll ? langs : langs.slice(0, 12);
+  const langColor = {};
+  for (const r of SNAP.repos) if (r.lang && r.langColor && !langColor[r.lang]) langColor[r.lang] = r.langColor;
+  const tags = Object.entries(S.tags).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  $('#side').innerHTML = `
+    <h3>Triage</h3>
+    ${fl('verdict', '', 'All stars', SNAP.repos.length)}
+    ${fl('verdict', 'untriaged', 'Untriaged', c.untriaged)}
+    ${fl('verdict', 'suggested', 'Suggested drops', c.suggested, '<span class="dot" style="--h:var(--acc)"></span>')}
+    ${VERDICTS.map((v) => fl('verdict', v.k, v.l, c[v.k], `<span class="dot" style="--h:var(--v-${v.k})"></span>`)).join('')}
+    <h3>Health</h3>
+    ${HEALTH.map((h) => fl('health', h.k, h.l, c.h[h.k] || 0, `<span class="dot h-${h.k}"></span>`)).join('')}
+    <h3>Lists <button type="button" data-act="newList" aria-label="New list">+ New</button></h3>
+    ${LK.all.filter((l) => !l.deleted).map((l) => `<div class="rowx">${fl('list', l.key, esc(l.name) + (l.id ? '' : ' <span class="flagb">new</span>'), c.l[l.key] || 0)}<button type="button" class="edit" data-act="editList" data-k="${esc(l.key)}" aria-label="Edit list ${esc(l.name)}">✎</button></div>`).join('')}
+    ${fl('list', '__none', 'Not in a list', c.lnone)}
+    <h3>Tags <button type="button" data-act="newTag" aria-label="New tag">+ New</button></h3>
+    ${tags.map(([k, t]) => `<div class="rowx">${fl('tag', k, esc((t.emoji ? t.emoji + ' ' : '') + t.name), c.t[k] || 0, `<span class="dot" style="--h:${okColor(t.color)}"></span>`)}<button type="button" class="edit" data-act="editTag" data-k="${esc(k)}" aria-label="Edit tag ${esc(t.name)}">✎</button></div>`).join('')}
+    ${tags.length ? fl('tag', '__none', 'Untagged', c.tnone) : '<p class="note" style="margin:4px 8px">No tags yet. Tags are yours alone and never sent to GitHub.</p>'}
+    <h3>Languages</h3>
+    ${shownLangs.map(([l, n]) => fl('lang', l, esc(l), n, `<span class="dot" style="--h:${okColor(langColor[l])};border-radius:50%"></span>`)).join('')}
+    ${langs.length > 12 ? `<button type="button" class="fl" data-act="moreLangs"><span class="lbl" style="color:var(--mut)">${UI.langsAll ? 'Fewer languages' : `All ${langs.length} languages`}</span></button>` : ''}
+    <h3>Other</h3>
+    ${fl('flag', 'noted', 'With notes', c.noted)}
+    ${fl('flag', 'org', 'Owned by organizations', c.org)}
+    ${fl('flag', 'fork', 'Forks', c.fork)}`;
+}
+
+const FLABEL = { verdict: 'Triage', health: 'Health', list: 'List', tag: 'Tag', lang: 'Language', flag: '' };
+function filterLabel(g, v) {
+  if (g === 'verdict') return { untriaged: 'Untriaged', suggested: 'Suggested drops', keep: 'Keep', review: 'Review', drop: 'Drop' }[v];
+  if (g === 'health') return HEALTH.find((h) => h.k === v)?.l;
+  if (g === 'list') return v === '__none' ? 'Not in a list' : LK.byKey[v]?.name || 'Removed list';
+  if (g === 'tag') return v === '__none' ? 'Untagged' : S.tags[v]?.name || 'Removed tag';
+  if (g === 'flag') return { noted: 'With notes', fork: 'Forks', org: 'Owned by organizations' }[v];
+  return v;
+}
+function renderChips() {
+  const active = Object.entries(UI.f).filter(([, v]) => v);
+  const chips = active.map(([g, v]) => `<span class="chip">${FLABEL[g] ? esc(FLABEL[g]) + ': ' : ''}${esc(filterLabel(g, v))}<button type="button" data-unf="${g}" aria-label="Remove filter">✕</button></span>`);
+  if (UI.q) chips.push(`<span class="chip">“${esc(UI.q)}”<button type="button" data-unf="q" aria-label="Clear search">✕</button></span>`);
+  const n = ORDER.length, t = SNAP.repos.length;
+  $('#chips').innerHTML = `<span>${n === t ? `${nf.format(t)} stars` : `${nf.format(n)} of ${nf.format(t)} stars`}</span>${chips.join('')}${chips.length ? '<button type="button" class="clear" data-unf="all">Clear all</button>' : ''}${n && UI.view !== 'insights' ? `<button type="button" class="clear" data-act="selAll">Select all ${nf.format(n)}</button>` : ''}`;
+}
+
+function spark(r, cls = 'spark') {
+  if (!r.commits) return `<div class="${cls} none">No commit history</div>`;
+  const max = Math.max(1, ...r.commits);
+  return `<div class="${cls}" title="${esc(r.c12)} commits in the last ${r.commits.length} months">${r.commits.map((c) => `<i class="${c ? '' : 'z'}" style="height:${c ? Math.max(8, (c / max) * 100) : 6}%"></i>`).join('')}</div>`;
+}
+function tagChips(r) {
+  const t = tagsOf(r).map((k) => S.tags[k]);
+  const l = listsOf(r).map((k) => LK.byKey[k]);
+  if (!t.length && !l.length) return '';
+  return `<div class="tags">${t.map((x) => `<span class="tag" style="--t:${okColor(x.color)}">${esc((x.emoji ? x.emoji + ' ' : '') + x.name)}</span>`).join('')}${l.map((x) => `<span class="lst">${esc(x.name)}</span>`).join('')}</div>`;
+}
+const vpill = (r) => { const v = verdictOf(r); return v ? `<span class="vd ${v}">${esc(VERDICTS.find((x) => x.k === v).l)}</span>` : ''; };
+const ck = (r, cls = 'ck') => `<label class="${cls}" title="Select"><input type="checkbox" data-sel aria-label="Select ${esc(r.full)}" ${UI.sel.has(r.key) ? 'checked' : ''}></label>`;
+const flags = (r) => [r.archived && 'Archived', r.fork && 'Fork', r.template && 'Template', r.mirror && 'Mirror'].filter(Boolean).map((f) => `<span class="flagb">${f}</span>`).join('');
+
+function tile(r) {
+  return `<article class="card h-${r.health}${UI.sel.has(r.key) ? ' sel' : ''}${UI.open === r.key ? ' on' : ''}" data-k="${esc(r.key)}" tabindex="0">
+    <div class="ct"><div class="nm"><small>${esc(r.owner)}</small>${esc(r.name)}</div>${vpill(r)}${ck(r)}</div>
+    ${r.desc ? `<p class="ds">${esc(r.desc)}</p>` : ''}
+    ${tagChips(r)}
+    ${spark(r)}
+    <div class="meta"><span class="age">${esc(ago(r.lt))}</span><span>★ ${fmt(r.stars)}</span>${r.lang ? `<span class="lg" style="--c:${okColor(r.langColor)}"><i></i>${esc(r.lang)}</span>` : ''}${flags(r)}</div>
+  </article>`;
+}
+function gcard(r) {
+  const c = okColor(r.langColor, '#4fb3e8');
+  const ink = luminance(c) > 0.38 ? '#10223a' : '#ffffff';
+  const max = r.commits ? Math.max(1, ...r.commits) : 1;
+  return `<article class="gcard h-${r.health}${UI.sel.has(r.key) ? ' sel' : ''}${UI.open === r.key ? ' on' : ''}" data-k="${esc(r.key)}" tabindex="0">
+    <div class="cover${r.archived ? ' arch' : ''}" style="--c:${c};--ci:${ink}">
+      <span class="gown">${esc(r.owner)}</span><b class="gname">${esc(r.name)}</b>
+      <span class="gst">★ ${fmt(r.stars)}</span>
+      <div class="gbars">${r.commits ? r.commits.map((n) => `<i class="${n ? '' : 'z'}" style="height:${n ? Math.max(8, (n / max) * 100) : 5}%"></i>`).join('') : ''}</div>
+    </div>
+    <div class="gbody">
+      <div class="ct"><div class="meta" style="margin:0"><span class="age">${esc(ago(r.lt))}</span>${r.c12 != null ? `<span>${nf.format(r.c12)} commits this year</span>` : ''}${r.lang ? `<span>${esc(r.lang)}</span>` : ''}</div>${vpill(r)}${ck(r)}</div>
+      ${r.desc ? `<p class="ds">${esc(r.desc)}</p>` : ''}
+      ${tagChips(r)}
+    </div>
+  </article>`;
+}
+const COLS = [
+  ['name', 'Repository'], ['stars', 'Stars'], ['last', 'Last commit'], ['activity', '12 months'], ['contributors', 'Contributors'],
+  ['issues', 'Issues'], [null, 'Language'], ['starred', 'Starred'], [null, 'Verdict'], [null, 'Lists and tags'],
+];
+function trow(r) {
+  return `<tr class="h-${r.health}${UI.sel.has(r.key) ? ' sel' : ''}${UI.open === r.key ? ' on' : ''}" data-k="${esc(r.key)}" tabindex="0">
+    <td>${ck(r)}</td>
+    <td class="tname">${esc(r.full)} ${flags(r)}<small>${esc(r.desc)}</small></td>
+    <td class="num">${fmt(r.stars)}</td>
+    <td><span class="age">${esc(ago(r.lt))}</span></td>
+    <td>${spark(r)}</td>
+    <td class="num">${r.contributors == null ? '–' : fmt(r.contributors)}</td>
+    <td class="num">${fmt(r.issues)}</td>
+    <td>${r.lang ? `<span class="lg" style="--c:${okColor(r.langColor)}"><i></i>${esc(r.lang)}</span>` : ''}</td>
+    <td class="num">${esc(dstr(r.st))}</td>
+    <td>${vpill(r)}</td>
+    <td>${tagChips(r)}</td>
+  </tr>`;
+}
+function renderResults() {
+  const el = $('#results');
+  document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === UI.view));
+  $('#sort').value = UI.sort;
+  const d = (SORTS[UI.sort] || SORTS.starred).d;
+  $('#dir').textContent = UI.dir === 'desc' ? d[0] : d[1];
+  if (UI.view === 'insights') { el.innerHTML = insights(); $('#more').hidden = true; return; }
+  if (!ORDER.length) {
+    el.innerHTML = `<div class="empty"><h2>Nothing matches</h2><p>Try fewer filters, or clear the search.</p><p><button type="button" class="btn" data-unf="all">Clear all filters</button></p></div>`;
+    $('#more').hidden = true;
+    return;
+  }
+  const slice = ORDER.slice(0, UI.shown);
+  if (UI.view === 'list') {
+    el.innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th><span hidden>Select</span></th>${COLS.map(([k, l]) => (k ? `<th><button type="button" data-sort="${k}" ${UI.sort === k ? `aria-sort="${UI.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${l}${UI.sort === k ? (UI.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button></th>` : `<th>${l}</th>`)).join('')}</tr></thead><tbody>${slice.map(trow).join('')}</tbody></table></div>`;
+  } else {
+    el.innerHTML = `<div class="${UI.view === 'gallery' ? 'gallery' : 'grid'}">${slice.map(UI.view === 'gallery' ? gcard : tile).join('')}</div>`;
+  }
+  $('#more').hidden = UI.shown >= ORDER.length;
+  fillSoon();
+}
+function appendMore() {
+  if (UI.view === 'insights' || UI.shown >= ORDER.length) return;
+  const from = UI.shown;
+  UI.shown += CHUNK;
+  const add = ORDER.slice(from, UI.shown);
+  const host = UI.view === 'list' ? $('#results tbody') : $('#results .grid, #results .gallery');
+  if (!host) return;
+  host.insertAdjacentHTML('beforeend', add.map(UI.view === 'list' ? trow : UI.view === 'gallery' ? gcard : tile).join(''));
+  $('#more').hidden = UI.shown >= ORDER.length;
+  fillSoon();
+}
+let fillId = 0;
+// The observer only fires on a change, so a screen taller than one chunk would stall: keep adding while the end is in view.
+const fillSoon = () => { cancelAnimationFrame(fillId); fillId = requestAnimationFrame(() => { const m = $('#more'); if (!m.hidden && m.getBoundingClientRect().top < innerHeight + 600) appendMore(); }); };
+const resetShown = () => { UI.shown = CHUNK; };
+
+function bars(rows, group) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return `<div class="bars">${rows.map((r) => {
+    const inner = `<span class="l">${r.label}</span><span class="t"><i style="width:${(r.n / max) * 100}%;${r.color ? `--h:${r.color}` : ''}"></i></span><span class="v">${nf.format(r.n)}</span>`;
+    return group ? `<button type="button" class="br" data-f="${group}" data-v="${esc(r.v)}">${inner}</button>` : `<div class="br">${inner}</div>`;
+  }).join('')}</div>`;
+}
+function insights() {
+  const rs = ORDER;
+  if (!rs.length) return `<div class="empty"><h2>Nothing matches</h2><p>Insights cover the stars your filters show.</p></div>`;
+  const by = (f) => { const m = new Map(); for (const r of rs) { const k = f(r); if (k == null) continue; m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const health = HEALTH.map((h) => ({ label: h.l, v: h.k, n: rs.filter((r) => r.health === h.k).length, color: `var(--h-${h.k})` }));
+  const ly = by((r) => (r.lt ? new Date(r.lt).getFullYear() : null));
+  const sy = by((r) => (r.st ? new Date(r.st).getFullYear() : null));
+  const yrs = (m) => [...m.keys()].sort((a, b) => a - b).map((y) => ({ label: String(y), n: m.get(y) }));
+  const langColor = {};
+  for (const r of rs) if (r.lang && r.langColor) langColor[r.lang] ||= r.langColor;
+  const langs = [...by((r) => r.lang || 'Unknown')].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([l, n]) => ({ label: esc(l), v: l, n, color: okColor(langColor[l]) }));
+  const owners = [...by((r) => r.owner)].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const topics = [...rs.reduce((m, r) => { for (const t of r.topics) m.set(t, (m.get(t) || 0) + 1); return m; }, new Map())].sort((a, b) => b[1] - a[1]).slice(0, 36);
+  const tri = [{ label: 'Untriaged', v: 'untriaged', n: rs.filter((r) => !verdictOf(r)).length, color: 'var(--mut)' }, ...VERDICTS.map((v) => ({ label: v.l, v: v.k, n: rs.filter((r) => verdictOf(r) === v.k).length, color: `var(--v-${v.k})` }))];
+  const done = rs.length - tri[0].n;
+  const medStars = [...rs].map((r) => r.stars || 0).sort((a, b) => a - b)[Math.floor(rs.length / 2)];
+  const withC = rs.filter((r) => r.c12 != null);
+  const zero = withC.filter((r) => r.c12 === 0).length;
+  return `<div class="ins">
+    <section class="panel"><h2>Health</h2><p class="sub">Time since the last commit. Click a bar to filter.</p>${bars(health.filter((h) => h.n), 'health')}</section>
+    <section class="panel"><h2>Triage progress</h2><p class="sub">${nf.format(done)} of ${nf.format(rs.length)} decided (${Math.round((done / rs.length) * 100)}%).</p>${bars(tri, 'verdict')}</section>
+    <section class="panel"><h2>Last commit, by year</h2><p class="sub">${withC.length ? `${nf.format(zero)} of ${nf.format(withC.length)} had no commits in the last 12 months.` : 'Commit history needs stars.json from the sync script.'}</p>${bars(yrs(ly))}</section>
+    <section class="panel"><h2>When you starred them</h2><p class="sub">Median repo has ${fmt(medStars)} stars.</p>${bars(yrs(sy))}</section>
+    <section class="panel"><h2>Languages</h2><p class="sub">Primary language of each repo.</p>${bars(langs, 'lang')}</section>
+    <section class="panel"><h2>Owners you star most</h2><p class="sub">Click to search their repos.</p><div class="bars">${owners.map(([o, n]) => `<button type="button" class="br" data-q="${esc(o)}/"><span class="l">${esc(o)}</span><span class="t"><i style="width:${(n / owners[0][1]) * 100}%"></i></span><span class="v">${n}</span></button>`).join('')}</div></section>
+    <section class="panel" style="grid-column:1/-1"><h2>Topics</h2><p class="sub">Click a topic to search for it.</p><div class="cloud">${topics.map(([t, n]) => `<button type="button" data-q="${esc(t)}">${esc(t)}<b>${n}</b></button>`).join('') || '<span class="note">No topics in this set.</span>'}</div></section>
+  </div>`;
+}
+
+// ---------- drawer ----------
+const repoByKey = (k) => SNAP.repos.find((r) => r.key === k);
+function openDrawer(k) {
+  if (noteTimer) flushNote();
+  UI.open = k;
+  $('#drawer').classList.add('open');
+  document.body.classList.add('dopen');
+  const r = repoByKey(k);
+  $('#note').value = r ? ann(r).note || '' : '';
+  $('#noteState').textContent = '';
+  renderDrawer();
+  markOpen();
+  $('#drawer .db').scrollTop = 0;
+}
+function closeDrawer() {
+  if (noteTimer) flushNote();
+  UI.open = null;
+  $('#drawer').classList.remove('open');
+  document.body.classList.remove('dopen');
+  markOpen();
+}
+function markOpen() {
+  document.querySelectorAll('#results [data-k]').forEach((el) => el.classList.toggle('on', el.dataset.k === UI.open));
+}
+function renderDrawer() {
+  const r = repoByKey(UI.open);
+  if (!r) return closeDrawer();
+  const i = ORDER.findIndex((x) => x.key === r.key);
+  $('#dPos').textContent = i >= 0 ? `${nf.format(i + 1)} of ${nf.format(ORDER.length)}` : 'Not in the current filter';
+  const v = verdictOf(r);
+  const myLists = new Set(listsOf(r));
+  const myTags = new Set(tagsOf(r));
+  const url = okUrl(r.url) || 'https://github.com/' + r.full.split('/').map(encodeURIComponent).join('/');
+  const home = okUrl(r.home);
+  $('#dA').innerHTML = `
+    <div><h2><small>${esc(r.owner)}</small>${esc(r.name)}</h2>
+      ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ''}
+      <div class="links"><a href="${esc(url)}" target="_blank" rel="noopener">Open on GitHub ↗</a>${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">Website ↗</a>` : ''}${flags(r)}</div></div>
+    <div class="sec"><h3>Verdict</h3><div class="vbtns">${VERDICTS.map((x) => `<button type="button" class="${x.k}" data-verdict="${x.k}" aria-pressed="${v === x.k}">${x.l} <kbd>${x.key}</kbd></button>`).join('')}</div>
+      ${v === 'drop' ? '<p class="note" style="margin:8px 0 0">This repo will be unstarred when you apply the sync plan.</p>' : ''}</div>
+    <div class="sec"><h3>Lists <span class="saved">Sync to GitHub</span></h3><div class="picks">${LK.all.filter((l) => !l.deleted).map((l) => `<button type="button" class="pick" data-tlist="${esc(l.key)}" aria-pressed="${myLists.has(l.key)}">${esc(l.name)}</button>`).join('')}<button type="button" class="pick add" data-act="newList">+ New list</button></div></div>
+    <div class="sec"><h3>Tags <span class="saved">Only here</span></h3><div class="picks">${Object.entries(S.tags).map(([k, t]) => `<button type="button" class="pick" style="--t:${okColor(t.color)}" data-ttag="${esc(k)}" aria-pressed="${myTags.has(k)}">${esc((t.emoji ? t.emoji + ' ' : '') + t.name)}</button>`).join('')}<button type="button" class="pick add" data-act="newTag">+ New tag</button></div></div>`;
+  const m = [
+    ['Stars', fmt(r.stars)], ['Forks', fmt(r.forks)], ['Contributors', r.contributors == null ? '–' : fmt(r.contributors)],
+    ['Open issues', fmt(r.issues)], ['Open PRs', fmt(r.prs)], ['Watchers', fmt(r.watchers)],
+    ['Last commit', ago(r.lt)], ['Latest release', r.release ? `${r.release.tag}` : 'None'], ['Starred', dstr(r.st)],
+    ['Created', dstr(Date.parse(r.created))], ['License', r.license || 'None'], ['Size', r.size ? (r.size >= 1024 ? (r.size / 1024).toFixed(1) + ' MB' : r.size + ' KB') : '–'],
+  ];
+  const max = r.commits ? Math.max(1, ...r.commits) : 1;
+  const mo = (s) => { const [y, mth] = String(s).split('-').map(Number); return y ? new Date(y, mth - 1, 1).toLocaleDateString(undefined, { month: 'short' }) : ''; };
+  const lsum = r.langs.reduce((a, l) => a + (Number(l[1]) || 0), 0) || 1;
+  $('#dB').innerHTML = `
+    <div class="sec"><h3>Numbers</h3><div class="mgrid">${m.map(([l, val]) => `<div><b>${esc(val)}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+    <div class="sec h-${r.health}"><h3>Commits per month <span class="saved">${r.c12 == null ? '' : `${nf.format(r.c12)} in 12 months`}</span></h3>
+      ${r.commits ? `<div class="act">${r.commits.map((n, j) => `<div title="${esc(mo(SNAP.months[j]))}: ${n} commits">${n ? `<b>${fmt(n)}</b>` : ''}<i class="${n ? '' : 'z'}" style="height:${n ? Math.max(6, (n / max) * 100) : 3}%"></i><em>${j % 2 === r.commits.length % 2 ? '' : esc(mo(SNAP.months[j]))}</em></div>`).join('')}</div>` : '<p class="note" style="margin:0">No commit history in this file. The sync script adds it.</p>'}</div>
+    <div class="sec h-${r.health}"><h3>Vitality <span class="saved">${r.vital} of 100</span></h3><div class="meter"><i style="width:${r.vital}%"></i></div>
+      <p class="note" style="margin:6px 0 0">${r.archived ? 'Archived repos score 0.' : `From the last commit (${esc(ago(r.lt))}) and commits in the last 12 months (${r.c12 == null ? 'unknown' : nf.format(r.c12)}).`}</p></div>
+    ${r.langs.length ? `<div class="sec"><h3>Languages</h3><div class="lbar">${r.langs.map((l) => `<i style="flex:${Number(l[1]) || 0.5};--c:${okColor(l[2])}" title="${esc(l[0])} ${esc(l[1])}%"></i>`).join('')}</div><div class="llist">${r.langs.map((l) => `<span class="lg" style="--c:${okColor(l[2])}"><i></i>${esc(l[0])} ${Math.round(((Number(l[1]) || 0) / lsum) * 100)}%</span>`).join('')}</div></div>` : ''}
+    ${r.topics.length ? `<div class="sec"><h3>Topics</h3><div class="topics">${r.topics.map((t) => `<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
+  if (document.activeElement !== $('#note') && !noteTimer) $('#note').value = ann(r).note || '';
+}
+function step(d) {
+  if (!ORDER.length) return;
+  let i = ORDER.findIndex((x) => x.key === UI.open);
+  i = i < 0 ? 0 : Math.min(ORDER.length - 1, Math.max(0, i + d));
+  const k = ORDER[i].key;
+  while (UI.view !== 'insights' && UI.shown <= i) appendMore();
+  openDrawer(k);
+  document.querySelector(`#results [data-k="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+function setVerdict(keys, v, advance) {
+  const rs = keys.map(repoByKey).filter(Boolean);
+  let nextKey = null;
+  if (advance && UI.open) {
+    const i = ORDER.findIndex((x) => x.key === UI.open);
+    nextKey = ORDER[i + 1]?.key || ORDER[i - 1]?.key || null;
+  }
+  const label = v ? `Marked ${rs.length === 1 ? rs[0].full : nf.format(rs.length) + ' repos'} ${VERDICTS.find((x) => x.k === v).l.toLowerCase()}` : `Cleared the verdict on ${rs.length === 1 ? rs[0].full : nf.format(rs.length) + ' repos'}`;
+  op(label, () => rs.forEach((r) => setAnn(r, { v })));
+  if (advance && nextKey && verdictWouldHide()) openDrawer(nextKey);
+  else if (advance && nextKey) step(1);
+}
+const verdictWouldHide = () => !ORDER.some((x) => x.key === UI.open);
+let noteTimer = 0;
+function flushNote() {
+  clearTimeout(noteTimer);
+  noteTimer = 0;
+  const r = repoByKey(UI.open);
+  if (!r) return;
+  const val = $('#note').value;
+  if ((ann(r).note || '') === val) return;
+  setAnn(r, { note: val.trim() ? val : '' });
+  $('#noteState').textContent = P.mode === 'demo' ? 'Not kept in sample mode' : 'Saved';
+  refreshSoon();
+}
+
+// ---------- bulk ----------
+function renderBulk() {
+  const n = UI.sel.size;
+  $('#bulk').classList.toggle('show', n > 0);
+  document.body.classList.toggle('bulk', n > 0);
+  if (!n) return;
+  $('#bulkN').textContent = `${nf.format(n)} selected`;
+  const lists = LK.all.filter((l) => !l.deleted);
+  $('#bulkList').innerHTML = `<option value="">Lists…</option>${lists.map((l) => `<option value="+${esc(l.key)}">Add to ${esc(l.name)}</option>`).join('')}${lists.map((l) => `<option value="-${esc(l.key)}">Remove from ${esc(l.name)}</option>`).join('')}<option value="new">New list with these…</option>`;
+  const tags = Object.entries(S.tags);
+  $('#bulkTag').innerHTML = `<option value="">Tags…</option>${tags.map(([k, t]) => `<option value="+${esc(k)}">Tag ${esc((t.emoji ? t.emoji + ' ' : '') + t.name)}</option>`).join('')}${tags.map(([k, t]) => `<option value="-${esc(k)}">Untag ${esc(t.name)}</option>`).join('')}<option value="new">New tag for these…</option>`;
+}
+function selected() { return [...UI.sel].map(repoByKey).filter(Boolean); }
+
+// ---------- dialogs ----------
+let editingList = null, editingTag = null, pendingKeys = null;
+function openListDialog(key, forKeys) {
+  editingList = key || null;
+  pendingKeys = forKeys || null;
+  const l = key ? LK.byKey[key] : null;
+  $('#listT').textContent = l ? 'Edit list' : 'New list';
+  $('#listOk').textContent = l ? 'Save' : 'Create list';
+  $('#listName').value = l?.name || '';
+  $('#listDesc').value = l?.description || '';
+  $('#listPriv').checked = !!l?.isPrivate;
+  $('#listDel').hidden = !l;
+  $('#listErr').hidden = true;
+  $('#dlgList').showModal();
+  $('#listName').focus();
+}
+function saveList() {
+  const name = $('#listName').value.trim();
+  if (!name) return 'Give the list a name.';
+  const description = $('#listDesc').value.trim();
+  const isPrivate = $('#listPriv').checked;
+  const dupe = LK.all.find((l) => !l.deleted && l.key !== editingList && norm(l.name) === norm(name));
+  if (dupe) return `You already have a list called ${dupe.name}.`;
+  if (!editingList) {
+    const key = uid('new-');
+    op(`Created list ${name}`, () => {
+      put('lists', key, { name, description, isPrivate, c: Date.now() });
+      computeLists();
+      for (const r of (pendingKeys || []).map(repoByKey).filter(Boolean)) toggleList(r, key, true);
+    });
+  } else {
+    const l = LK.byKey[editingList];
+    op(`Updated list ${name}`, () => {
+      if (l.snap && l.key === l.snap.id) {
+        const o = { gh: true };
+        if (name !== l.snap.name) o.name = name;
+        if (description !== (l.snap.description || '')) o.description = description;
+        if (isPrivate !== !!l.snap.isPrivate) o.isPrivate = isPrivate;
+        put('lists', l.key, Object.keys(o).length > 1 ? o : null);
+      } else put('lists', l.key, { ...S.lists[l.key], name, description, isPrivate, ...(l.id ? { ghId: l.id } : {}) });
+    });
+  }
+  return '';
+}
+function deleteList(key) {
+  const l = LK.byKey[key];
+  if (!l) return;
+  op(`Deleted list ${l.name}${l.id ? ' (on GitHub when you sync)' : ''}`, () => {
+    if (l.snap && l.key === l.snap.id) put('lists', key, { ...(S.lists[key] || {}), gh: true, deleted: true });
+    else if (l.id) put('lists', key, { ...S.lists[key], ghId: l.id, deleted: true });
+    else put('lists', key, null);
+  });
+  if (UI.f.list === key) { delete UI.f.list; refresh(); }
+}
+function openTagDialog(key, forKeys) {
+  editingTag = key || null;
+  pendingKeys = forKeys || null;
+  const t = key ? S.tags[key] : null;
+  $('#tagT').textContent = t ? 'Edit tag' : 'New tag';
+  $('#tagOk').textContent = t ? 'Save' : 'Create tag';
+  $('#tagName').value = t?.name || '';
+  $('#tagEmoji').value = t?.emoji || '';
+  const color = t?.color || TAG_COLORS[Object.keys(S.tags).length % TAG_COLORS.length];
+  $('#tagColors').innerHTML = TAG_COLORS.map((c) => `<button type="button" style="--t:${c}" data-color="${c}" aria-pressed="${c === color}" aria-label="Colour ${c}"></button>`).join('');
+  $('#tagEmojis').innerHTML = EMOJIS.map((e) => `<button type="button" data-emoji="${e}" aria-pressed="${e === t?.emoji}">${e}</button>`).join('');
+  $('#tagDel').hidden = !t;
+  $('#tagErr').hidden = true;
+  $('#dlgTag').showModal();
+  $('#tagName').focus();
+}
+function saveTag() {
+  const name = $('#tagName').value.trim();
+  if (!name) return 'Give the tag a name.';
+  const dupe = Object.entries(S.tags).find(([k, t]) => k !== editingTag && norm(t.name) === norm(name));
+  if (dupe) return `You already have a tag called ${dupe[1].name}.`;
+  const color = document.querySelector('#tagColors [aria-pressed=true]')?.dataset.color || TAG_COLORS[0];
+  const emoji = $('#tagEmoji').value.trim().slice(0, 8);
+  if (!editingTag) {
+    const key = uid('t');
+    op(`Created tag ${name}`, () => {
+      put('tags', key, { name, color, emoji, c: Date.now() });
+      for (const r of (pendingKeys || []).map(repoByKey).filter(Boolean)) toggleTag(r, key, true);
+    });
+  } else op(`Updated tag ${name}`, () => put('tags', editingTag, { ...S.tags[editingTag], name, color, emoji }));
+  return '';
+}
+
+function renderSync(plan = buildPlan()) {
+  const li = (arr, f) => `<details><summary>Show ${arr.length > 1 ? 'all ' + nf.format(arr.length) : 'it'}</summary><ul>${arr.map((x) => `<li>${f(x)}</li>`).join('')}</ul></details>`;
+  const rows = [];
+  const { create, update, delete: del } = plan.lists;
+  if (create.length) rows.push(['', create.length, `New ${create.length === 1 ? 'list' : 'lists'}: ${create.map((c) => esc(c.name)).join(', ')}`]);
+  if (update.length) rows.push(['', update.length, `Renamed or edited: ${update.map((u) => (u.was !== u.name ? `${esc(u.was)} → ${esc(u.name)}` : esc(u.name))).join(', ')}`]);
+  if (del.length) rows.push(['warn', del.length, `Deleted ${del.length === 1 ? 'list' : 'lists'}: ${del.map((d) => `${esc(d.name)} <button type="button" class="rb" data-restore="${esc(d.id)}">Restore</button>`).join(', ')}<div class="note">Their repos stay starred.</div>`]);
+  if (plan.membership.length) rows.push(['', plan.membership.length, `${plan.membership.length === 1 ? 'repo moves' : 'repos move'} between lists${li(plan.membership, (m) => esc(m.full))}`]);
+  if (plan.unstar.length) rows.push(['warn', plan.unstar.length, `${plan.unstar.length === 1 ? 'repo' : 'repos'} to unstar (marked Drop)${li(plan.unstar, (u) => esc(u.full))}`]);
+  $('#syncSum').innerHTML = rows.length
+    ? rows.map(([c, n, t]) => `<div class="it ${c}"><b>${nf.format(n)}</b><div>${t}</div></div>`).join('')
+    : `<div class="it"><b>0</b><div>Nothing to send. Mark repos Drop, or change lists, and they show up here.</div></div>`;
+  $('#planDownload').disabled = $('#planCopy').disabled = !rows.length;
+}
+
+// ---------- copy, download, toast ----------
+async function getDownloads() {
+  if (P.downloads === undefined) P.downloads = window.claude?.use ? await use('downloads') : 'anchor';
+  return P.downloads;
+}
+async function saveFile(name, text) {
+  const d = await getDownloads();
+  if (d === 'anchor') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return;
+  }
+  if (!d) return toast('Saving files is not available here. Use Copy instead.');
+  try {
+    await d.save({ filename: name, data: text });
+    toast(`Saved ${name}`);
+  } catch (e) {
+    if (e?.code !== 'declined') toast(e?.code === 'rate_limited' ? 'A save is already waiting for you. Try again in a moment.' : 'Saving failed. Use Copy instead.');
+  }
+}
+async function copy(text, what) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${what}`);
+    return true;
+  } catch {
+    toast('Copying is blocked here. Use the download button instead.');
+    return false;
+  }
+}
+let toastTimer = 0;
+function toast(msg, canUndo) {
+  const t = $('#toast');
+  clearTimeout(toastTimer);
+  if (t.showPopover) {
+    // re-show so it sits above any dialog opened since
+    try { if (t.matches(':popover-open')) t.hidePopover(); t.classList.remove('show'); t.showPopover(); } catch {}
+  }
+  $('#toastMsg').textContent = msg;
+  $('#toastUndo').hidden = !canUndo;
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+  toastTimer = setTimeout(() => {
+    t.classList.remove('show');
+    toastTimer = setTimeout(() => { try { t.hidePopover?.(); } catch {} }, 250);
+  }, canUndo ? 7000 : 3500);
+}
+const backup = () => ({ kind: 'star-curator-curation', version: 1, exportedAt: new Date().toISOString(), repos: S.repos, lists: S.lists, tags: S.tags });
+const fileDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// ---------- events ----------
+function setFilter(g, v) {
+  if (g === 'verdict' && v === '') delete UI.f.verdict;
+  else if (UI.f[g] === v) delete UI.f[g];
+  else UI.f[g] = v;
+  resetShown();
+  refresh();
+  if (innerWidth <= 900) $('#side').classList.remove('open');
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const f = t.closest('[data-f]');
+  if (f) return setFilter(f.dataset.f, f.dataset.v);
+  const un = t.closest('[data-unf]');
+  if (un) {
+    const g = un.dataset.unf;
+    if (g === 'all') { UI.f = {}; UI.q = ''; $('#q').value = ''; } else if (g === 'q') { UI.q = ''; $('#q').value = ''; } else delete UI.f[g];
+    resetShown();
+    return refresh();
+  }
+  const q = t.closest('[data-q]');
+  if (q) {
+    UI.q = q.dataset.q;
+    $('#q').value = UI.q;
+    if (UI.view === 'insights') UI.view = 'tiles';
+    resetShown();
+    refresh();
+    return scrollTo({ top: $('.app').offsetTop, behavior: 'smooth' });
+  }
+  const a = t.closest('[data-act]');
+  if (a) {
+    const act = a.dataset.act;
+    const forOpen = a.closest('#drawer') && UI.open ? [UI.open] : [];
+    if (act === 'newList') return openListDialog(null, forOpen);
+    if (act === 'editList') return openListDialog(a.dataset.k);
+    if (act === 'newTag') return openTagDialog(null, forOpen);
+    if (act === 'editTag') return openTagDialog(a.dataset.k);
+    if (act === 'moreLangs') { UI.langsAll = !UI.langsAll; return renderSide(); }
+    if (act === 'selAll') { ORDER.forEach((r) => UI.sel.add(r.key)); return refresh(); }
+  }
+  const rs = t.closest('[data-restore]');
+  if (rs) {
+    const l = LK.all.find((x) => x.id === rs.dataset.restore);
+    if (!l) return;
+    return op(`Restored list ${l.name}`, () => { const o = { ...(S.lists[l.key] || {}) }; delete o.deleted; put('lists', l.key, o.gh && Object.keys(o).length === 1 ? null : o); });
+  }
+});
+$('#results').addEventListener('click', (e) => {
+  const sortBtn = e.target.closest('[data-sort]');
+  if (sortBtn) {
+    const k = sortBtn.dataset.sort;
+    if (UI.sort === k) UI.dir = UI.dir === 'asc' ? 'desc' : 'asc';
+    else { UI.sort = k; UI.dir = k === 'name' ? 'asc' : 'desc'; }
+    resetShown();
+    return refresh();
+  }
+  const item = e.target.closest('[data-k]');
+  if (!item) return;
+  const box = e.target.closest('[data-sel]');
+  const k = item.dataset.k;
+  if (box || e.target.closest('.ck') || e.metaKey || e.ctrlKey) {
+    if (!box) e.preventDefault();
+    if (e.shiftKey && UI.lastSel) {
+      const a = ORDER.findIndex((r) => r.key === UI.lastSel), b = ORDER.findIndex((r) => r.key === k);
+      if (a >= 0 && b >= 0) for (let i = Math.min(a, b); i <= Math.max(a, b); i++) UI.sel.add(ORDER[i].key);
+    } else UI.sel.has(k) ? UI.sel.delete(k) : UI.sel.add(k);
+    UI.lastSel = k;
+    item.classList.toggle('sel', UI.sel.has(k));
+    const cb = item.querySelector('[data-sel]');
+    if (cb) cb.checked = UI.sel.has(k);
+    if (e.shiftKey) refresh(); else renderBulk();
+    return;
+  }
+  if (e.target.closest('a')) return;
+  openDrawer(k);
+});
+$('#results').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('[data-k]')) openDrawer(e.target.dataset.k);
+});
+$('#drawer').addEventListener('click', (e) => {
+  const r = repoByKey(UI.open);
+  if (!r) return;
+  const v = e.target.closest('[data-verdict]');
+  if (v) return setVerdict([r.key], verdictOf(r) === v.dataset.verdict ? null : v.dataset.verdict, false);
+  const l = e.target.closest('[data-tlist]');
+  if (l) { const on = l.getAttribute('aria-pressed') !== 'true'; return op(`${on ? 'Added to' : 'Removed from'} ${LK.byKey[l.dataset.tlist].name}`, () => toggleList(r, l.dataset.tlist, on), true); }
+  const tg = e.target.closest('[data-ttag]');
+  if (tg) { const on = tg.getAttribute('aria-pressed') !== 'true'; return op(`${on ? 'Tagged' : 'Untagged'} ${S.tags[tg.dataset.ttag].name}`, () => toggleTag(r, tg.dataset.ttag, on), true); }
+});
+$('#note').addEventListener('input', () => {
+  clearTimeout(noteTimer);
+  $('#noteState').textContent = 'Typing…';
+  noteTimer = setTimeout(flushNote, 700);
+});
+$('#note').addEventListener('blur', () => { if (noteTimer) flushNote(); });
+$('#dClose').onclick = closeDrawer;
+$('#dPrev').onclick = () => step(-1);
+$('#dNext').onclick = () => step(1);
+$('#bulk').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bulk]');
+  if (!b) return;
+  const k = b.dataset.bulk;
+  if (k === 'none') { UI.sel.clear(); return refresh(); }
+  setVerdict([...UI.sel], k === 'clearv' ? null : k, false);
+});
+$('#bulkList').addEventListener('change', (e) => {
+  const v = e.target.value;
+  e.target.value = '';
+  if (!v) return;
+  if (v === 'new') return openListDialog(null, [...UI.sel]);
+  const key = v.slice(1), on = v[0] === '+';
+  const rs = selected();
+  op(`${on ? 'Added' : 'Removed'} ${nf.format(rs.length)} repos ${on ? 'to' : 'from'} ${LK.byKey[key].name}`, () => rs.forEach((r) => toggleList(r, key, on)));
+});
+$('#bulkTag').addEventListener('change', (e) => {
+  const v = e.target.value;
+  e.target.value = '';
+  if (!v) return;
+  if (v === 'new') return openTagDialog(null, [...UI.sel]);
+  const key = v.slice(1), on = v[0] === '+';
+  const rs = selected();
+  op(`${on ? 'Tagged' : 'Untagged'} ${nf.format(rs.length)} repos ${S.tags[key].name}`, () => rs.forEach((r) => toggleTag(r, key, on)));
+});
+let qTimer = 0;
+$('#q').addEventListener('input', (e) => {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => { UI.q = e.target.value.trim(); resetShown(); refresh(); }, 140);
+});
+$('#sort').innerHTML = Object.entries(SORTS).map(([k, s]) => `<option value="${k}">${s.l}</option>`).join('');
+$('#sort').addEventListener('change', (e) => { UI.sort = e.target.value; UI.dir = UI.sort === 'name' || (UI.sort === 'vital') ? 'asc' : 'desc'; resetShown(); refresh(); });
+$('#dir').onclick = () => { UI.dir = UI.dir === 'asc' ? 'desc' : 'asc'; resetShown(); refresh(); };
+$('#views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+function setView(v) {
+  if (!['tiles', 'list', 'gallery', 'insights'].includes(v)) v = 'tiles';
+  UI.view = v;
+  resetShown();
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  refresh();
+}
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== UI.view) setView(v); });
+$('#fbtn').onclick = () => $('#side').classList.toggle('open');
+$('#toastUndo').onclick = undo;
+$('#importBtn').onclick = $('#demoLoad').onclick = () => { $('#impMsg').textContent = ''; $('#dlgImport').showModal(); };
+$('#syncBtn').onclick = () => { renderSync(); $('#dlgSync').showModal(); };
+$('#planCopy').onclick = () => copy(JSON.stringify(buildPlan(), null, 1), 'the plan');
+$('#planDownload').onclick = () => saveFile('star-curator-plan.json', JSON.stringify(buildPlan(), null, 1));
+$('#bkCopy').onclick = () => copy(JSON.stringify(backup()), 'the backup');
+$('#bkDownload').onclick = () => saveFile(`star-curator-backup-${fileDate()}.json`, JSON.stringify(backup()));
+$('#forget').onclick = async () => {
+  await idb.del('snapshot');
+  ls.set('starCurator.snapshot', null);
+  loadSnapshot(makeSample(), true);
+  setMode();
+  UI.sel.clear();
+  closeDrawer();
+  resetShown();
+  refresh();
+  $('#dlgImport').close();
+  toast('Back to sample data. Your saved edits are still kept for when you load your stars again.');
+};
+$('#copyScript').onclick = async () => {
+  if (!script) await loadScript();
+  if (script) { if (!(await copy(script, 'stars-sync.mjs'))) $('#scriptView').open = true; }
+};
+async function loadScript() {
+  try {
+    const res = await fetch('stars-sync.mjs');
+    if (!res.ok) throw 0;
+    script = await res.text();
+    $('#scriptPre').textContent = script;
+    $('#scriptView').hidden = false;
+  } catch {
+    $('#scriptNote').textContent = 'Find it as star-curator/stars-sync.mjs in your GitHub repo.';
+  }
+}
+const fileIn = $('#file');
+fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; if (f) await importText(await f.text()); fileIn.value = ''; });
+$('#pasteLoad').onclick = () => importText($('#paste').value);
+const dz = $('#dropZone');
+for (const ev of ['dragenter', 'dragover']) dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); });
+for (const ev of ['dragleave', 'drop']) dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); });
+dz.addEventListener('drop', async (e) => { const f = e.dataTransfer.files[0]; if (f) await importText(await f.text()); });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', async (e) => {
+  e.preventDefault();
+  if (e.target.closest?.('#dropZone')) return;
+  const f = e.dataTransfer?.files?.[0];
+  if (f && /json/i.test(f.type + f.name)) importText(await f.text());
+});
+const formErr = (e, el, err) => { if (!err) return; e.preventDefault(); el.textContent = err; el.hidden = false; };
+$('#listForm').addEventListener('submit', (e) => { if ((e.submitter?.value ?? 'ok') === 'ok') formErr(e, $('#listErr'), saveList()); });
+$('#listDel').onclick = () => { $('#dlgList').close(); deleteList(editingList); };
+$('#tagForm').addEventListener('submit', (e) => { if ((e.submitter?.value ?? 'ok') === 'ok') formErr(e, $('#tagErr'), saveTag()); });
+$('#tagDel').onclick = () => {
+  $('#dlgTag').close();
+  const t = S.tags[editingTag];
+  const k = editingTag;
+  op(`Deleted tag ${t.name}`, () => put('tags', k, null));
+  if (UI.f.tag === k) { delete UI.f.tag; refresh(); }
+};
+$('#tagColors').addEventListener('click', (e) => { const b = e.target.closest('[data-color]'); if (!b) return; document.querySelectorAll('#tagColors button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+$('#tagEmojis').addEventListener('click', (e) => { const b = e.target.closest('[data-emoji]'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; document.querySelectorAll('#tagEmojis button').forEach((x) => x.setAttribute('aria-pressed', on && x === b)); $('#tagEmoji').value = on ? b.dataset.emoji : ''; });
+
+addEventListener('keydown', (e) => {
+  const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
+  if (document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape') {
+    if (typing) { e.target.blur(); return; }
+    if ($('#side').classList.contains('open')) return $('#side').classList.remove('open');
+    if (UI.open) return closeDrawer();
+    if (UI.sel.size) { UI.sel.clear(); refresh(); }
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); return undo(); }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === '/') { e.preventDefault(); $('#q').focus(); return; }
+  if (k === '?') return $('#dlgKeys').showModal();
+  if (k === 'v') { const vs = ['tiles', 'list', 'gallery', 'insights']; return setView(vs[(vs.indexOf(UI.view) + 1) % vs.length]); }
+  if (k === 'j' || (UI.open && k === 'ArrowDown')) { e.preventDefault(); return step(UI.open ? 1 : 0); }
+  if (k === 'k' || (UI.open && k === 'ArrowUp')) { e.preventDefault(); return step(-1); }
+  const vk = { 1: 'keep', 2: 'review', 3: 'drop', 0: null };
+  if (k in vk) {
+    if (UI.open) {
+      const r = repoByKey(UI.open);
+      const want = vk[k];
+      return setVerdict([r.key], want, !!want);
+    }
+    if (UI.sel.size) return setVerdict([...UI.sel], vk[k], false);
+  }
+  if (k === 'x' && UI.open) { UI.sel.has(UI.open) ? UI.sel.delete(UI.open) : UI.sel.add(UI.open); return refresh(); }
+  if (k === 'n' && UI.open) { e.preventDefault(); $('#note').focus(); }
+});
+const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) appendMore(); }, { rootMargin: '600px' });
+io.observe($('#more'));
+addEventListener('claude:export', (e) => {
+  e.detail?.setRows?.('#results', ORDER.map((r) => ({
+    Repository: r.full, URL: okUrl(r.url), Description: r.desc, Stars: r.stars, 'Last commit': r.lt ? dstr(r.lt) : '', 'Commits, 12 months': r.c12 ?? '',
+    Contributors: r.contributors ?? '', Language: r.lang, Health: r.health, Verdict: verdictOf(r) || '', Lists: listsOf(r).map((k) => LK.byKey[k].name).join(', '),
+    Tags: tagsOf(r).map((k) => S.tags[k].name).join(', '), Note: ann(r).note || '', Starred: dstr(r.st),
+  })));
+});
+
+// ---------- remember the view across visits and republishes ----------
+function saveUi() { ls.set('starCurator.ui', { view: UI.view, sort: UI.sort, dir: UI.dir }); }
+window.claude?.hot?.snapshot?.(() => ({ view: UI.view, sort: UI.sort, dir: UI.dir, q: UI.q, f: UI.f, open: UI.open }));
+
+// ---------- sample data (made up, shown until you load your own) ----------
+function makeSample() {
+  let seed = 20261221;
+  const R = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const now = Date.now();
+  const months = [];
+  const d0 = new Date();
+  for (let i = 11; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
+  const LC = { TypeScript: '#3178c6', Python: '#3572A5', Rust: '#dea584', Go: '#00ADD8', JavaScript: '#f1e05a', 'Jupyter Notebook': '#DA5B0B', R: '#198CE7', 'C++': '#f34b7d', Shell: '#89e051', Swift: '#F05138', Kotlin: '#A97BFF', Svelte: '#ff3e00', Julia: '#a270ba', Vue: '#41b883', CSS: '#563d7c', HTML: '#e34c26', Lua: '#000080', Zig: '#ec915c' };
+  const CATS = {
+    dev: { list: 'UL_s1', langs: ['TypeScript', 'Go', 'Rust', 'Shell', 'JavaScript', 'Zig', 'Lua'], topics: ['cli', 'devtools', 'terminal', 'git', 'productivity', 'build-tool', 'testing', 'neovim'], nouns: ['task runner', 'terminal multiplexer', 'git helper', 'test harness', 'config loader', 'log viewer', 'HTTP client', 'code formatter', 'dotfiles manager', 'release tool'] },
+    data: { list: 'UL_s2', langs: ['Python', 'R', 'Jupyter Notebook', 'TypeScript', 'Julia', 'Rust'], topics: ['data-visualization', 'dataframe', 'charts', 'analytics', 'sql', 'notebook', 'etl', 'statistics'], nouns: ['dataframe library', 'charting toolkit', 'notebook server', 'SQL engine', 'dashboard builder', 'plotting grammar', 'CSV wrangler', 'pipeline scheduler'] },
+    ml: { list: 'UL_s3', langs: ['Python', 'Jupyter Notebook', 'C++', 'Rust'], topics: ['machine-learning', 'deep-learning', 'llm', 'pytorch', 'embeddings', 'inference', 'nlp', 'computer-vision'], nouns: ['training loop', 'embedding store', 'inference server', 'tokenizer', 'model zoo', 'evaluation harness', 'vector index', 'fine-tuning kit'] },
+    ui: { list: 'UL_s4', langs: ['TypeScript', 'JavaScript', 'Svelte', 'Vue', 'CSS', 'Swift', 'Kotlin'], topics: ['react', 'design-system', 'components', 'css', 'animation', 'icons', 'ui', 'accessibility'], nouns: ['component library', 'icon set', 'animation engine', 'design tokens kit', 'form toolkit', 'date picker', 'layout engine', 'theme generator'] },
+    sci: { list: null, langs: ['Python', 'R', 'Julia', 'C++', 'Rust'], topics: ['bioinformatics', 'genomics', 'proteins', 'microscopy', 'science', 'chemistry', 'lab-automation'], nouns: ['sequence aligner', 'protein viewer', 'genome browser', 'plate reader parser', 'lab notebook', 'image segmenter', 'variant caller', 'pathway mapper'] },
+  };
+  const adj = ['Fast', 'Tiny', 'Typed', 'Zero-config', 'Composable', 'Minimal', 'Declarative', 'Incremental', 'Portable', 'Friendly', 'Modular', 'Streaming'];
+  const tails = ['for the terminal', 'with a plugin API', 'for large datasets', 'that runs in the browser', 'for small teams', 'with live reload', 'built on WebGPU', 'with batteries included', 'in a single binary', 'for reproducible work'];
+  const owners = ['lumenlab', 'quiverhq', 'northwind-dev', 'tidewater', 'fernkit', 'oxbowio', 'pallet-labs', 'glasshouse', 'kestrel-ai', 'marrow', 'cinderworks', 'bramble-sh', 'helio-data', 'quarrytools', 'saltmarsh', 'juniper-oss', 'wrenly', 'basalt-dev', 'driftwood', 'corvid-labs', 'amberfield', 'pinecone-co'];
+  const A = ['pipe', 'seq', 'grid', 'flux', 'tide', 'loom', 'kelp', 'quill', 'spark', 'vector', 'prism', 'cask', 'ember', 'orbit', 'delta', 'lattice', 'sieve', 'beacon', 'atlas', 'fable', 'moss', 'nimbus'];
+  const B = ['kit', 'db', 'ui', 'cli', 'flow', 'lab', 'js', 'py', 'rs', 'graph', 'scope', 'forge', 'base', 'press', 'board', 'stack', 'map', 'lens', 'sync', 'wave'];
+  const profiles = [['thriving', 0.22], ['steady', 0.24], ['slowing', 0.16], ['stale', 0.13], ['dormant', 0.19], ['archived', 0.06]];
+  const pickProfile = () => { let x = R(); for (const [p, w] of profiles) { if ((x -= w) < 0) return p; } return 'steady'; };
+  const names = new Set();
+  const repos = [];
+  const catKeys = Object.keys(CATS);
+  for (let i = 0; i < 420; i++) {
+    const cat = CATS[pick(catKeys)];
+    let full;
+    do { full = `${pick(owners)}/${R() < 0.5 ? pick(A) + pick(B) : pick(A) + '-' + pick(B)}`; } while (names.has(full));
+    names.add(full);
+    const prof = pickProfile();
+    const lastDays = { thriving: R() * 20, steady: R() * 85, slowing: 100 + R() * 260, stale: 370 + R() * 350, dormant: 740 + R() * 1900, archived: 400 + R() * 2000 }[prof];
+    const last = now - lastDays * DAY;
+    const starredDays = Math.min(lastDays + 30 + R() * 2400, 2600) * (R() < 0.5 ? 1 : 0.4 + R() * 0.6);
+    const starred = now - Math.max(3, starredDays) * DAY;
+    const created = Math.min(starred, last) - (60 + R() * 2000) * DAY;
+    const base = { thriving: 30 + R() * 160, steady: 3 + R() * 22, slowing: 2 + R() * 10, stale: 1, dormant: 0, archived: 0 }[prof];
+    const commits = months.map((m, j) => {
+      const monthStart = new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).getTime();
+      if (monthStart > last) return 0;
+      if (prof === 'stale' || prof === 'dormant' || prof === 'archived') return 0;
+      return Math.max(0, Math.round(base * (0.4 + R() * 1.2) * (prof === 'slowing' ? 0.6 : 1)));
+    });
+    if (prof !== 'stale' && prof !== 'dormant' && prof !== 'archived') commits[commits.length - 1 - Math.min(11, Math.floor(lastDays / 30.44))] ||= 1;
+    const stars = Math.round(Math.exp(2 + R() * (prof === 'thriving' ? 8.4 : 7)));
+    const lang = pick(cat.langs);
+    const second = pick(['Shell', 'CSS', 'HTML', 'Dockerfile', 'Makefile']);
+    const p1 = Math.round(70 + R() * 28);
+    const topics = [...new Set([pick(cat.topics), pick(cat.topics), pick(cat.topics)])].slice(0, 1 + Math.floor(R() * 3));
+    repos.push({
+      id: 'S_' + i, full, desc: `${pick(adj)} ${pick(cat.nouns)} ${pick(tails)}`, url: '', home: '', lang, langColor: LC[lang] || '#8593a6',
+      langs: [[lang, p1, LC[lang] || '#8593a6'], [second, 100 - p1, LC[second] || '#8593a6']], topics,
+      stars, forks: Math.round(stars * (0.04 + R() * 0.14)), watchers: Math.round(stars * 0.02 + R() * 9), issues: Math.round(R() * Math.sqrt(stars) * (prof === 'dormant' ? 1.6 : 0.8)), prs: Math.round(R() * 6),
+      license: pick(['MIT', 'Apache-2.0', 'BSD-3-Clause', 'GPL-3.0', 'MPL-2.0', '']), archived: prof === 'archived', fork: R() < 0.05, template: R() < 0.03, mirror: false,
+      ownerType: R() < 0.55 ? 'Organization' : 'User', created: new Date(created).toISOString(), pushed: new Date(last).toISOString(), lastCommit: new Date(last).toISOString(),
+      starredAt: new Date(starred).toISOString(), release: R() < 0.6 ? { tag: `v${Math.floor(R() * 4)}.${Math.floor(R() * 20)}.${Math.floor(R() * 9)}`, date: new Date(last - R() * 120 * DAY).toISOString() } : null,
+      size: Math.round(200 + R() * 60000), commits, contributors: Math.max(1, Math.round(Math.sqrt(stars) * (0.4 + R()))), lists: cat.list && R() < 0.62 ? [cat.list] : R() < 0.07 ? ['UL_s5'] : [], _p: prof, _c: cat,
+    });
+  }
+  const lists = [
+    { id: 'UL_s1', name: '🛠️ Dev tools', description: 'Daily drivers and helpers', isPrivate: false },
+    { id: 'UL_s2', name: '📊 Data and viz', description: '', isPrivate: false },
+    { id: 'UL_s3', name: '🤖 ML', description: '', isPrivate: false },
+    { id: 'UL_s4', name: '🎨 UI kits', description: '', isPrivate: false },
+    { id: 'UL_s5', name: '⏳ Try later', description: '', isPrivate: true },
+  ];
+  const D = STORES.demo;
+  D.tags = {
+    tcore: { name: 'core', color: '#2fa36b', emoji: '✅' }, tref: { name: 'reference', color: '#4fb3e8', emoji: '📚' },
+    tbloat: { name: 'maybe-bloat', color: '#ff7a1a', emoji: '🧹' }, tlearn: { name: 'learning', color: '#7c5cff', emoji: '🌱' },
+  };
+  D.lists = { 'new-sci': { name: '🧬 Science tools', description: 'Lab and analysis', isPrivate: false }, UL_s5: { gh: true, name: '⏳ Try in 2027' } };
+  D.repos = {};
+  const notes = ['Replaced by the newer fork, check before dropping.', 'Used in the plotting pipeline.', 'Good reference for plugin architecture.', 'Waiting for v2 before trying again.', 'Only starred for the README examples.', 'Colleague recommended this one.'];
+  repos.forEach((r, i) => {
+    const a = {};
+    const x = R();
+    if ((r._p === 'dormant' || r._p === 'archived') && x < 0.3) { a.v = 'drop'; if (R() < 0.4) a.tags = ['tbloat']; }
+    else if (r._p === 'thriving' && x < 0.3) { a.v = 'keep'; a.tags = ['tcore']; }
+    else if (x < 0.07) { a.v = 'review'; a.tags = ['tlearn']; }
+    else if (x < 0.1) a.tags = ['tref'];
+    if (r._c === CATS.sci && R() < 0.55) a.lists = [...r.lists, 'new-sci'];
+    if (i % 41 === 3) a.note = notes[Math.floor(i / 41) % notes.length];
+    if (Object.keys(a).length) D.repos[r.id] = { ...a, full: r.full };
+    delete r._p; delete r._c;
+  });
+  return { kind: 'star-curator-snapshot', version: 1, generatedAt: new Date().toISOString(), months, lists, repos };
+}
+
+// ---------- start ----------
+async function start(hot) {
+  const saved = ls.get('starCurator.ui') || {};
+  const h = hot && typeof hot === 'object' ? hot : {};
+  UI.view = ['tiles', 'list', 'gallery', 'insights'].includes(location.hash.slice(1)) ? location.hash.slice(1) : h.view || saved.view || 'tiles';
+  UI.sort = SORTS[h.sort || saved.sort] ? h.sort || saved.sort : 'starred';
+  UI.dir = (h.dir || saved.dir) === 'asc' ? 'asc' : 'desc';
+  UI.q = typeof h.q === 'string' ? h.q : '';
+  UI.f = h.f && typeof h.f === 'object' ? { ...h.f } : {};
+  $('#q').value = UI.q;
+  const local = ls.get('starCurator.edits');
+  if (local && typeof local === 'object') for (const k of ['repos', 'lists', 'tags']) STORES.local[k] = local[k] && typeof local[k] === 'object' ? local[k] : {};
+  let snap = await Promise.race([idb.get('snapshot'), sleep(4000).then(() => null)]);
+  if (snap?.kind !== 'star-curator-snapshot') snap = ls.get('starCurator.snapshot');
+  if (snap?.kind === 'star-curator-snapshot') loadSnapshot(snap, false);
+  else loadSnapshot(makeSample(), true);
+  setMode();
+  refresh();
+  if (h.open && repoByKey(h.open)) openDrawer(h.open);
+  connectDb();
+  loadScript();
+}
+const hot = window.claude?.hot;
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
